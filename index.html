@@ -1,0 +1,328 @@
+<title>คลังสินค้า Sheet</title>
+<meta name="claude:search" content="เว็บแอปเก็บข้อมูลสินค้าที่อ่านและเขียน Google Sheet ตรงผ่าน Google Sheets API หลังล็อกอิน Google เพิ่ม แก้ไข ลบ ค้นหาสินค้า และกดปรับสต็อกได้ หน้าตาเป็นรายการสินค้าพร้อมแถบสต็อกและสรุปมูลค่าสต็อก คล้ายโปรแกรมสต็อกหรือระบบคลังสินค้าขนาดเล็ก">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a wholesale stock room
+   IDEA a stock card ledger: every product a row with its stock level drawn as a bar against its reorder point
+   PICTURE the product list itself, each row carrying a stock bar with the reorder mark
+   COLOUR white, ink #101418, vermilion #ff4a1c for low stock and primary action, slate for quiet bars
+   TYPE IBM Plex Sans Thai 700 display + 400 text
+   LAYOUT laptop: title row, figures row, toolbar, full-width ledger; phone: same order, rows stack */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#101418,#f3eeea);--mut:light-dark(#5d6670,#a59d97);--line:light-dark(#e4e6e9,#2c2522);--panel:light-dark(#f6f7f8,#1c1613);--acc:light-dark(#e8400f,#ff6a3d);--bar:light-dark(#3d4b59,#8d9aa7);--ok:light-dark(#1f7a4d,#5fc28f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Thai',system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;justify-content:space-between}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.conn{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+.dot.on{background:var(--ok)}
+button{font:inherit;font-size:15px;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button:hover{border-color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:500}
+.pri:hover{filter:brightness(1.08);border-color:var(--acc)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:0;margin:22px 0;border-top:2px solid var(--ink)}
+.fg{padding:12px 16px 12px 0}
+.fg b{display:block;font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fg span{font-size:14px;color:var(--mut)}
+.fg.alert b{color:var(--acc)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+input,select{font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.tools #q{flex:1 1 220px;width:auto}
+.tools select{width:auto}
+.chk{display:flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
+.chk input{width:18px;min-height:0}
+.ledger{border-top:1px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 220px auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.nm{font-weight:500;font-size:17px;cursor:pointer;background:none;border:0;padding:0;min-height:0;text-align:left}
+.nm:hover{color:var(--acc)}
+.meta{font-size:13px;color:var(--mut);margin-top:2px}
+.low .lvl b{color:var(--acc)}
+.lvl{font-size:13px;color:var(--mut)}
+.lvl b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.trk{position:relative;height:8px;background:var(--panel);border-radius:4px;margin-top:6px}
+.fill{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:4px;transition:width .3s}
+.low .fill{background:var(--acc)}
+.mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.adj{display:flex;gap:6px}
+.adj button{width:44px;padding:0;font-size:20px}
+.empty{padding:48px 0;text-align:center;color:var(--mut)}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog form{padding:20px}
+dialog h2{margin:0 0 14px;font-size:22px;line-height:1.1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.full{grid-column:1/-1}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.acts .sp{flex:1}
+.del{color:var(--acc)}
+.help{font-size:14px;color:var(--mut);background:var(--panel);border-radius:8px;padding:12px;margin:0 0 14px}
+.help ol{margin:6px 0 0;padding-left:20px}
+code{font-size:13px;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:9;max-width:90vw}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr) auto}.lvl{grid-column:1/-1;grid-row:2}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <h1>คลังข้อมูลสินค้า</h1>
+    <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">โหมดตัวอย่าง</span>
+      <button id="btnSet" type="button">เชื่อม Google Sheet</button>
+      <button id="btnAdd" class="pri" type="button">+ เพิ่มสินค้า</button>
+    </div>
+  </div>
+
+  <div class="figs">
+    <div class="fg"><b id="fCount">0</b><span>รายการสินค้า</span></div>
+    <div class="fg"><b id="fQty">0</b><span>ชิ้นในคลังรวม</span></div>
+    <div class="fg"><b id="fVal">฿0</b><span>มูลค่าสต็อก (ราคาทุน)</span></div>
+    <div class="fg alert"><b id="fLow">0</b><span>ถึงจุดสั่งซื้อ</span></div>
+  </div>
+
+  <div class="tools">
+    <input id="q" type="search" placeholder="ค้นหา รหัส ชื่อ ยี่ห้อ ที่เก็บ">
+    <select id="cat"><option value="">ทุกหมวด</option></select>
+    <label class="chk"><input id="lowOnly" type="checkbox"> เฉพาะที่ต้องสั่ง</label>
+  </div>
+  <div class="ledger" id="list"></div>
+  <p class="note" id="note">ข้อมูลตัวอย่าง ยังไม่ได้บันทึกลงชีต กด “เชื่อม Google Sheet” เพื่อใช้กับชีตจริง</p>
+</div>
+
+<dialog id="dlg"><form id="frm">
+  <h2 id="dTitle">เพิ่มสินค้า</h2>
+  <input type="hidden" name="id" id="f_id">
+  <div class="grid">
+    <label>รหัสสินค้า (SKU)<input name="sku" id="f_sku"></label>
+    <label>ยี่ห้อ<input name="brand" id="f_brand"></label>
+    <label class="full">ชื่อสินค้า *<input name="name" id="f_name" required></label>
+    <label>หมวดหมู่<input name="category" id="f_category" list="catList"></label>
+    <label>หน่วย<input name="unit" id="f_unit" placeholder="ชิ้น, ม้วน, เส้น"></label>
+    <label>ราคาทุน (บาท)<input name="cost" id="f_cost" type="number" step="0.01" min="0"></label>
+    <label>ราคาขาย (บาท)<input name="price" id="f_price" type="number" step="0.01" min="0"></label>
+    <label>คงเหลือ<input name="stock" id="f_stock" type="number" step="1" min="0"></label>
+    <label>จุดสั่งซื้อ<input name="minStock" id="f_minStock" type="number" step="1" min="0"></label>
+    <label class="full">ที่เก็บ<input name="location" id="f_location" placeholder="เช่น A-01-02"></label>
+  </div>
+  <datalist id="catList"></datalist>
+  <div class="acts">
+    <button type="button" class="del" id="btnDel">ลบสินค้า</button>
+    <span class="sp"></span>
+    <button type="button" id="btnCancel">ยกเลิก</button>
+    <button type="submit" class="pri" id="btnSave">บันทึก</button>
+  </div>
+</form></dialog>
+
+<dialog id="setDlg"><form id="setFrm">
+  <h2>เชื่อม Google Sheet</h2>
+  <div class="help">ต้องตั้งค่าใน Google Cloud ครั้งเดียว
+    <ol>
+      <li>เปิด Google Sheets API ในโปรเจกต์</li>
+      <li>สร้าง OAuth Client ID ชนิด Web application</li>
+      <li>ใส่ที่อยู่หน้านี้ <code id="originTxt"></code> ทั้งใน Authorized JavaScript origins และ Authorized redirect URIs</li>
+    </ol>
+  </div>
+  <div class="grid">
+    <label class="full">OAuth Client ID<input id="s_client" placeholder="xxxx.apps.googleusercontent.com" required></label>
+    <label class="full">ลิงก์หรือ ID ของ Google Sheet<input id="s_sheet" placeholder="https://docs.google.com/spreadsheets/d/..." required></label>
+  </div>
+  <div class="acts">
+    <button type="button" id="btnDemo">กลับโหมดตัวอย่าง</button>
+    <span class="sp"></span>
+    <button type="button" id="setCancel">ปิด</button>
+    <button type="submit" class="pri">ล็อกอิน Google</button>
+  </div>
+</form></dialog>
+<div id="toast" hidden></div>
+
+<script>
+{
+const TAB='Products';
+const H=['id','sku','name','brand','category','unit','cost','price','stock','minStock','location','updatedAt'];
+const NUMS=['cost','price','stock','minStock'];
+const SCOPE='https://www.googleapis.com/auth/spreadsheets';
+const API='https://sheets.googleapis.com/v4/spreadsheets/';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
+const isLow=p=>+p.minStock>0&&+p.stock<=+p.minStock;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const sess={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+const here=location.origin+location.pathname;
+
+let items=[],token=null,sheetId=store.get('sheetId'),tabGid=null,busy=false;
+const live=()=>!!(token&&sheetId);
+
+const demo=[
+  ['TH-2.5','สายไฟ THW 1x2.5 ตร.มม. สีดำ','Goneo','สายไฟ','ม้วน',890,1150,42,20,'A-01-01'],
+  ['TH-4.0','สายไฟ THW 1x4 ตร.มม. สีแดง','Goneo','สายไฟ','ม้วน',1390,1790,12,15,'A-01-02'],
+  ['VAF-2x1.5','สาย VAF 2x1.5 ตร.มม.','Goneo','สายไฟ','ม้วน',1180,1490,25,10,'A-01-03'],
+  ['PVC-16','ท่อร้อยสาย PVC 16 มม. สีเหลือง','ไบร','ท่อร้อยสาย','เส้น',28,42,480,200,'B-02-01'],
+  ['PVC-20','ท่อร้อยสาย PVC 20 มม. สีเหลือง','ไบร','ท่อร้อยสาย','เส้น',36,55,150,200,'B-02-02'],
+  ['BRK-1P16','เบรกเกอร์ลูกย่อย 1P 16A','Goneo','เบรกเกอร์','ตัว',95,145,64,30,'C-03-01'],
+  ['CU-8','ตู้คอนซูมเมอร์ 8 ช่อง พร้อมเมน 63A','Goneo','ตู้ไฟ','ตู้',1450,1990,6,8,'C-03-04'],
+  ['SW-1W','สวิตช์ทางเดียว สีขาว','Goneo','สวิตช์/ปลั๊ก','ตัว',22,39,310,100,'D-01-02']
+].map((r,i)=>({id:'demo'+i,sku:r[0],name:r[1],brand:r[2],category:r[3],unit:r[4],cost:r[5],price:r[6],stock:r[7],minStock:r[8],location:r[9],updatedAt:''}));
+
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,3000)}
+
+/* ---------- Google login (OAuth implicit flow, no library) ---------- */
+function login(clientId){
+  const st=Math.random().toString(36).slice(2);sess.set('oauthState',st);
+  const u=new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  Object.entries({client_id:clientId,redirect_uri:here,response_type:'token',scope:SCOPE,include_granted_scopes:'true',state:st,prompt:'select_account'}).forEach(([k,v])=>u.searchParams.set(k,v));
+  location.href=u.toString();
+}
+function readToken(){
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('access_token')&&h.get('state')===sess.get('oauthState')){
+    const exp=Date.now()+(+h.get('expires_in')-60)*1000;
+    sess.set('tok',h.get('access_token'));sess.set('tokExp',exp);
+    history.replaceState(null,'',here);
+  }else if(h.get('error')){toast('ล็อกอินไม่สำเร็จ: '+h.get('error'));history.replaceState(null,'',here)}
+  const t=sess.get('tok');
+  token=(t&&+sess.get('tokExp')>Date.now())?t:null;
+}
+
+/* ---------- Sheets API ---------- */
+async function api(path,opt={}){
+  if(!token||+sess.get('tokExp')<Date.now()){expired();throw new Error('หมดเวลาล็อกอิน')}
+  const r=await fetch(API+sheetId+path,{...opt,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+  if(r.status===401){expired();throw new Error('หมดเวลาล็อกอิน')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+  return j;
+}
+function expired(){sess.del('tok');token=null;setConn();toast('ล็อกอินหมดอายุ กดเชื่อมใหม่อีกครั้ง')}
+const rng=a=>encodeURIComponent(`'${TAB}'!${a}`);
+
+async function ensureTab(){
+  const m=await api('?fields=sheets.properties(sheetId,title)');
+  const s=m.sheets.find(x=>x.properties.title===TAB);
+  if(s){tabGid=s.properties.sheetId;return}
+  const r=await api(':batchUpdate',{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:TAB,gridProperties:{frozenRowCount:1}}}}]})});
+  tabGid=r.replies[0].addSheet.properties.sheetId;
+  await api(`/values/${rng('A1:L1')}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[H]})});
+}
+async function readRows(){
+  const r=await api(`/values/${rng('A2:L')}?valueRenderOption=UNFORMATTED_VALUE`);
+  return (r.values||[]).map((v,i)=>{const o={_row:i+2};H.forEach((h,j)=>o[h]=v[j]??'');NUMS.forEach(f=>o[f]=+o[f]||0);return o}).filter(o=>o.id!=='');
+}
+async function rowOf(id){const rows=await readRows();const f=rows.find(r=>r.id===id);if(!f)throw new Error('ไม่พบสินค้านี้ในชีต (อาจถูกลบไปแล้ว)');return f}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+
+async function load(){
+  if(!live()){items=demo.map(x=>({...x}));render();return}
+  $('#list').innerHTML='<div class="empty">กำลังโหลดจาก Google Sheet…</div>';
+  try{await ensureTab();items=await readRows();render()}
+  catch(e){$('#list').innerHTML=`<div class="empty">โหลดไม่สำเร็จ: ${esc(e.message)}</div>`}
+}
+
+async function save(p){
+  NUMS.forEach(f=>p[f]=+p[f]||0);p.name=p.name.trim();p.sku=p.sku.trim();p.updatedAt=stamp();
+  const dup=items.find(x=>p.sku&&x.sku.toString().toLowerCase()===p.sku.toLowerCase()&&x.id!==p.id);
+  if(dup)throw new Error('รหัส '+p.sku+' ซ้ำกับ '+dup.name);
+  if(!live()){if(p.id){Object.assign(items.find(x=>x.id===p.id),p)}else{p.id='demo'+Date.now();items.push(p)}return}
+  const vals=[H.map(h=>p[h]??'')];
+  if(p.id){const r=await rowOf(p.id);await api(`/values/${rng(`A${r._row}:L${r._row}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:vals})})}
+  else{p.id=crypto.randomUUID();vals[0][0]=p.id;await api(`/values/${rng('A1:L1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:vals})})}
+}
+async function remove(id){
+  if(!live()){items=items.filter(x=>x.id!==id);return}
+  const r=await rowOf(id);
+  await api(':batchUpdate',{method:'POST',body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:tabGid,dimension:'ROWS',startIndex:r._row-1,endIndex:r._row}}}]})});
+}
+async function adjust(id,d){
+  const it=items.find(x=>x.id===id);
+  if(!live()){if(it.stock+d<0)throw new Error('สต็อกติดลบไม่ได้');it.stock+=d;return}
+  const r=await rowOf(id),n=r.stock+d;
+  if(n<0)throw new Error('สต็อกติดลบไม่ได้ (คงเหลือ '+r.stock+')');
+  await api(`/values/${rng(`I${r._row}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[[n]]})});
+  await api(`/values/${rng(`L${r._row}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[[stamp()]]})});
+  it.stock=n;
+}
+
+/* ---------- UI ---------- */
+function setConn(){
+  $('#dot').classList.toggle('on',live());
+  $('#connTxt').textContent=live()?'เชื่อมกับ Google Sheet แล้ว':(sheetId&&!token?'ยังไม่ได้ล็อกอิน':'โหมดตัวอย่าง');
+  $('#btnSet').textContent=live()?'ตั้งค่า':'เชื่อม Google Sheet';
+  $('#note').hidden=live();
+}
+function render(){
+  const cats=[...new Set(items.map(p=>p.category).filter(Boolean))].sort(),cur=$('#cat').value;
+  $('#cat').innerHTML='<option value="">ทุกหมวด</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
+  $('#cat').value=cats.includes(cur)?cur:'';
+  $('#catList').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
+  $('#fCount').textContent=fmt(items.length);
+  $('#fQty').textContent=fmt(items.reduce((s,p)=>s+ +p.stock,0));
+  $('#fVal').textContent='฿'+fmt(items.reduce((s,p)=>s+p.cost*p.stock,0));
+  $('#fLow').textContent=fmt(items.filter(isLow).length);
+  const q=$('#q').value.trim().toLowerCase(),c=$('#cat').value,lo=$('#lowOnly').checked;
+  const list=items.filter(p=>(!c||p.category===c)&&(!lo||isLow(p))&&(!q||[p.sku,p.name,p.brand,p.category,p.location].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>isLow(b)-isLow(a)||String(a.name).localeCompare(String(b.name),'th'));
+  if(!list.length){$('#list').innerHTML=`<div class="empty">${items.length?'ไม่พบสินค้าที่ค้นหา':'ยังไม่มีสินค้า กด “+ เพิ่มสินค้า” เพื่อเริ่ม'}</div>`;return}
+  $('#list').innerHTML=list.map(p=>{
+    const scale=Math.max(p.stock,p.minStock*2,1),w=Math.min(100,p.stock/scale*100),m=p.minStock/scale*100;
+    return `<div class="row${isLow(p)?' low':''}">
+      <div><button class="nm" type="button" data-edit="${esc(p.id)}">${esc(p.name)}</button>
+        <div class="meta">${esc([p.sku,p.brand,p.category,p.location&&'ที่เก็บ '+p.location].filter(Boolean).join(' · '))}</div>
+        <div class="meta">ทุน ฿${fmt(p.cost)} · ขาย ฿${fmt(p.price)}</div></div>
+      <div class="lvl"><b>${fmt(p.stock)}</b> ${esc(p.unit)}${p.minStock?` · สั่งเมื่อเหลือ ${fmt(p.minStock)}`:''}
+        <div class="trk"><div class="fill" style="width:${w}%"></div>${p.minStock?`<div class="mark" style="left:${m}%"></div>`:''}</div></div>
+      <div class="adj"><button type="button" data-adj="${esc(p.id)}" data-d="-1" aria-label="ลดสต็อก">−</button><button type="button" data-adj="${esc(p.id)}" data-d="1" aria-label="เพิ่มสต็อก">+</button></div>
+    </div>`}).join('');
+}
+
+const dlg=$('#dlg'),frm=$('#frm');
+function openForm(p){
+  frm.reset();$('#dTitle').textContent=p?'แก้ไขสินค้า':'เพิ่มสินค้า';
+  $('#btnDel').hidden=!p;$('#btnDel').textContent='ลบสินค้า';$('#btnDel').dataset.sure='';
+  if(p)H.forEach(h=>{const el=$('#f_'+h);if(el)el.value=p[h]});
+  $('#f_id').value=p?p.id:'';dlg.showModal();
+}
+async function run(btn,fn,ok){
+  if(busy)return;busy=true;btn&&(btn.disabled=true);
+  try{await fn();ok&&toast(ok);render()}catch(e){toast('ผิดพลาด: '+e.message)}
+  finally{busy=false;btn&&(btn.disabled=false)}
+}
+frm.addEventListener('submit',e=>{e.preventDefault();
+  const p=Object.fromEntries(new FormData(frm));
+  run($('#btnSave'),async()=>{await save(p);dlg.close();if(live())items=await readRows()},'บันทึกแล้ว');
+});
+$('#btnDel').addEventListener('click',e=>{
+  const b=e.currentTarget;
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='กดอีกครั้งเพื่อยืนยันลบ';return}
+  run(b,async()=>{await remove($('#f_id').value);dlg.close();if(live())items=await readRows();else render()},'ลบแล้ว');
+});
+$('#btnCancel').addEventListener('click',()=>dlg.close());
+$('#btnAdd').addEventListener('click',()=>openForm());
+$('#list').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-edit]');if(ed)return openForm(items.find(p=>p.id===ed.dataset.edit));
+  const a=e.target.closest('[data-adj]');if(a)run(a,()=>adjust(a.dataset.adj,+a.dataset.d));
+});
+['#q','#cat','#lowOnly'].forEach(s=>$(s).addEventListener('input',render));
+
+const setDlg=$('#setDlg');
+$('#btnSet').addEventListener('click',()=>{
+  $('#originTxt').textContent=here;$('#s_client').value=store.get('clientId')||'';$('#s_sheet').value=store.get('sheetUrl')||'';setDlg.showModal();
+});
+$('#setCancel').addEventListener('click',()=>setDlg.close());
+$('#btnDemo').addEventListener('click',()=>{sess.del('tok');token=null;sheetId=null;store.del('sheetId');setDlg.close();setConn();load()});
+$('#setFrm').addEventListener('submit',e=>{e.preventDefault();
+  const raw=$('#s_sheet').value.trim(),m=raw.match(/\/d\/([a-zA-Z0-9_-]+)/),id=m?m[1]:raw;
+  if(!/^[a-zA-Z0-9_-]{20,}$/.test(id))return toast('ลิงก์หรือ ID ของชีตไม่ถูกต้อง');
+  store.set('clientId',$('#s_client').value.trim());store.set('sheetUrl',raw);store.set('sheetId',id);sheetId=id;
+  login($('#s_client').value.trim());
+});
+
+readToken();setConn();load();
+}
+</script>
