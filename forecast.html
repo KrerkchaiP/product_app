@@ -97,6 +97,25 @@ h1 .chip{font-size:16px;vertical-align:middle;margin-left:8px;padding:4px 14px}
 .brands .b{grid-template-columns:minmax(0,7em) minmax(0,1fr) 6em;padding:8px 0;font-size:16px}
 .brands .t{height:18px}
 details.more{border-top:1px solid var(--line);padding-top:8px}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 4px;padding:4px;background:var(--panel);border-radius:10px;width:fit-content;max-width:100%}
+.modes button{border:0;background:transparent;min-height:40px}
+.modes button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.15);font-weight:700}
+#vPL,#vSheet{margin-top:24px}
+table.fs{font-size:15px}
+table.fs th{font-weight:700;color:var(--ink);border-bottom:2px solid var(--ink);vertical-align:bottom}
+table.fs th small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+table.fs td small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+table.fs tr.hd td{font-weight:700;background:var(--panel);text-align:left}
+table.fs tr.ind td:first-child{padding-left:26px;color:var(--mut)}
+table.fs tr.tot td{font-weight:700;border-top:1px solid var(--ink)}
+table.fs tr.big td{font-weight:700;border-top:2px solid var(--ink);border-bottom:3px double var(--ink);font-size:16px}
+table.fs th.base,table.fs td.base{background:color-mix(in srgb,var(--rev) 9%,transparent)}
+.sheetwrap{max-height:75vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
+table.sh{font-size:13px}
+table.sh th{position:sticky;top:0;background:var(--bg);z-index:1}
+table.sh td:first-child,table.sh th:first-child{position:sticky;left:0;background:var(--bg);z-index:2;min-width:13em;white-space:normal}
+table.sh tr.hd td:first-child{background:var(--panel)}
+table.sh td.sum{font-weight:700;border-left:1px solid var(--line)}
 details summary{cursor:pointer;font-size:22px;font-weight:700;margin-bottom:12px;min-height:44px;display:flex;align-items:center}
 @media(max-width:600px){.pl .r{grid-template-columns:minmax(0,7em) minmax(0,1fr) 5.6em 3.4em;font-size:14px;gap:6px}}
 .pl .p{font-size:14px;color:var(--ink);font-weight:500}
@@ -129,6 +148,23 @@ dialog form{padding:20px}
   <h1 id="headline">กำลังคำนวณ…</h1>
   <div class="tabs" id="tabs" role="group" aria-label="ช่องทางขาย"></div>
 
+  <div class="modes" id="modes" role="group" aria-label="รูปแบบการแสดงผล">
+    <button type="button" data-m="dash">แดชบอร์ด</button><button type="button" data-m="pl">งบกำไรขาดทุน 5 สถานการณ์</button><button type="button" data-m="sheet">แบบชีตงบ รายเดือน</button>
+  </div>
+
+  <div id="vPL" hidden>
+    <h2>ประมาณการงบกำไรขาดทุน</h2>
+    <p class="note" style="margin-top:-6px">หน่วย: ล้านบาท · ตัวเลขเล็กใต้ยอด = % ของยอดขาย · ยอดขายคิดเป็น % ของงบ ค่าใช้จ่ายถือว่าคงที่</p>
+    <div class="scroll"><table class="fs" id="plTab"></table></div>
+  </div>
+
+  <div id="vSheet" hidden>
+    <h2>ประมาณการรายเดือน แบบชีตงบ</h2>
+    <p class="note" style="margin-top:-6px">หน่วย: บาท · ใช้สมมติฐานที่ตั้งไว้ในแดชบอร์ด · ภาษีคิดทั้งปี แสดงเฉพาะช่องรวม</p>
+    <div class="scroll sheetwrap"><table class="fs sh" id="shTab"></table></div>
+  </div>
+
+  <div id="vDash">
   <div class="figs">
     <div class="fg"><span>ยอดขายทั้งปี</span><b id="kRev">–</b><small id="kRevS"></small></div>
     <div class="fg"><span>กำไรสุทธิ (หลังภาษี)</span><b id="kNet">–</b><small id="kNetS"></small></div>
@@ -167,6 +203,7 @@ dialog form{padding:20px}
     <h3 style="margin-top:32px">ตัวเลขรายเดือน</h3>
     <div class="scroll"><table id="monthly"></table></div>
   </details>
+  </div>
   <p class="note" id="foot"></p>
 </div>
 
@@ -357,8 +394,78 @@ function render(){
   $('#monthly').innerHTML=`<thead><tr><th>ล้านบาท</th>${MON.map(m=>`<th>${m}</th>`).join('')}<th>ทั้งปี</th></tr></thead><tbody>`+
     rows.map(([l,a])=>`<tr><td>${l}</td>${a.map(v=>`<td class="${v<0?'neg-t':''}">${M(v)}</td>`).join('')}<td class="${sum(a)<0?'neg-t':''}"><b>${M(sum(a))}</b></td></tr>`).join('')+`</tbody>`;
   $('#foot').textContent=live()?'ตัวเลขอ่านจาก Google Sheet ตอนโหลดหน้า กด “โหลดใหม่” ถ้าแก้งบในชีต':'ตัวเลขตัวอย่างทั้งหมดเป็นตัวเลขสมมติ กด “เชื่อม Google Sheet” เพื่อใช้งบจริง';
-  draw();
+  draw();renderPL();renderSheet();
 }
+/* ---------- งบมาตรฐาน 5 สถานการณ์ ---------- */
+function brandAt(mult){
+  const o=BR.map(([n,c])=>({n,c,v:0}));
+  (view?[channels[view-1]]:channels).forEach(ch=>ch.rev.forEach(l=>{o[brandOf(l)].v+=sum(l.m)*mult}));
+  return o.filter(b=>b.v!==0);
+}
+function costGroups(){
+  const g={};(view?[channels[view-1]]:channels).forEach(ch=>ch.costs.forEach(c=>g[c.label]=(g[c.label]||0)+c.v*S(ch).exp/100));
+  return Object.entries(g).sort((a,b)=>b[1]-a[1]);
+}
+function renderPL(){
+  const xs=SCEN.map(([n,p])=>({n,p,t:total(p/100,true),br:brandAt(p/100)})),cg=costGroups();
+  const E0=xs[0].t.E;let cgs=cg;const other=E0-sum(cg.map(c=>c[1]));if(other>Math.abs(E0)*.005)cgs=cg.concat([['อื่นๆ',other]]);
+  const cell=(v,R,cls='')=>{if(Math.abs(v)<5e3)v=0;return `<td class="${cls} ${v<0?'neg-t':''}">${v<0?'('+M(-v)+')':M(v)}<small>${R?P(Math.abs(v)/R):''}</small></td>`};
+  const row=(lab,f,cls='',pct=true)=>`<tr class="${cls}"><td>${lab}</td>${xs.map((x,i)=>cell(f(x),pct?x.t.R:0,i===2?'base':'')).join('')}</tr>`;
+  const hd=lab=>`<tr class="hd"><td colspan="${xs.length+1}">${lab}</td></tr>`;
+  let h=`<thead><tr><th style="text-align:left">รายการ</th>${xs.map((x,i)=>`<th class="${i===2?'base':''}">${x.n}<small>ขายได้ ${x.p}% ของงบ</small></th>`).join('')}</tr></thead><tbody>`;
+  h+=hd('รายได้จากการขาย');
+  const names=[...new Set(xs.flatMap(x=>x.br.map(b=>b.n)))];
+  names.forEach(n=>{const c=BR.find(b=>b[0]===n)[1];h+=row(sw(c)+esc(n),x=>(x.br.find(b=>b.n===n)||{v:0}).v,'ind')});
+  h+=row('รวมรายได้จากการขาย',x=>x.t.R,'tot');
+  h+=row('หัก ต้นทุนขาย',x=>-(x.t.R-x.t.GP));
+  h+=row('กำไรขั้นต้น',x=>x.t.GP,'tot');
+  h+=hd('ค่าใช้จ่ายในการขายและบริหาร');
+  cgs.forEach(([l,v])=>{h+=row(esc(l),()=>-v,'ind')});
+  h+=row('รวมค่าใช้จ่ายในการขายและบริหาร',x=>-x.t.E,'tot');
+  h+=row('กำไรจากการดำเนินงาน (EBIT)',x=>x.t.GP-x.t.E,'tot');
+  h+=row('หัก ต้นทุนทางการเงิน',x=>-x.t.F);
+  h+=row('กำไรก่อนภาษีเงินได้',x=>x.t.ebt,'tot');
+  h+=row('หัก ภาษีเงินได้',x=>-x.t.tax);
+  h+=row('กำไรสุทธิ',x=>x.t.net,'big');
+  h+=`<tr><td>จุดคุ้มทุน (% ของงบ)</td>${xs.map((x,i)=>`<td class="${i===2?'base':''}">${isFinite(x.t.beP)?P(x.t.beP):'–'}</td>`).join('')}</tr></tbody>`;
+  $('#plTab').innerHTML=h;
+}
+/* ---------- แบบชีตงบ รายเดือน ---------- */
+function renderSheet(){
+  const chs=view?[channels[view-1]]:channels,rev={},cogs={},exp={},fin=Z();
+  const addTo=(o,k,lab,b,arr)=>{const e=o[k]||(o[k]={lab,b,m:Z()});arr.forEach((v,i)=>e.m[i]+=v)};
+  chs.forEach(ch=>{const s=S(ch);
+    ch.rev.forEach((l,i)=>{const v=l.m.map(x=>x*(s.pct[i]??100)/100),r=Math.max(0,l.ratio+s.cost/100),b=brandOf(l);
+      addTo(rev,l.label,l.label,b,v);addTo(cogs,l.label,l.label,b,v.map(x=>x*r))});
+    const br=ch.groups.length?ch.groups:ch.items,f=s.exp/100;
+    br.forEach(g=>addTo(exp,g.label,g.label,null,g.m.map(x=>x*f)));
+    const rest=ch.expTotal.map((x,k)=>(x-sum(br.map(g=>g.m[k])))*f);if(sum(rest.map(Math.abs))>Math.abs(sum(ch.expTotal))*.005)addTo(exp,'อื่นๆ','อื่นๆ',null,rest);
+    ch.fin.forEach((v,k)=>fin[k]+=v)});
+  const t=total(1),Rt=t.R||1,N=v=>v<0?'('+Math.round(-v).toLocaleString('th-TH')+')':Math.round(v).toLocaleString('th-TH');
+  const line=(lab,m,cls='',tot)=>{const T=tot??sum(m);return `<tr class="${cls}"><td>${lab}</td>${m.map(v=>`<td class="${v<0?'neg-t':''}">${m===null?'':N(v)}</td>`).join('')}<td class="sum ${T<0?'neg-t':''}">${N(T)}</td><td>${P(Math.abs(T)/Rt)}</td></tr>`};
+  const hd=lab=>`<tr class="hd"><td>${lab}</td><td colspan="14"></td></tr>`;
+  const sumM=o=>{const a=Z();Object.values(o).forEach(e=>e.m.forEach((v,i)=>a[i]+=v));return a};
+  let h=`<thead><tr><th>รายการ</th>${MON.map(m=>`<th>${m}</th>`).join('')}<th>รวมทั้งปี</th><th>% ยอดขาย</th></tr></thead><tbody>`;
+  h+=hd('รายได้จากการขายหรือให้บริการ');Object.values(rev).forEach(e=>h+=line(sw(BR[e.b][1])+esc(e.lab),e.m,'ind'));
+  const RV=sumM(rev),CG=sumM(cogs),EX=sumM(exp);h+=line('รวม รายได้การขาย',RV,'tot');
+  h+=hd('ต้นทุนการขายหรือการให้บริการ');Object.values(cogs).forEach(e=>h+=line(sw(BR[e.b][1])+esc(e.lab),e.m,'ind'));
+  h+=line('รวม ต้นทุนการขาย',CG,'tot');
+  const GP=RV.map((v,i)=>v-CG[i]);h+=line('กำไร (ขาดทุน) ขั้นต้น',GP,'tot');
+  h+=hd('ค่าใช้จ่าย');Object.values(exp).sort((a,b)=>sum(b.m)-sum(a.m)).forEach(e=>h+=line(esc(e.lab),e.m,'ind'));
+  h+=line('รวม ค่าใช้จ่าย',EX,'tot');
+  if(sum(fin.map(Math.abs)))h+=line('ต้นทุนทางการเงิน',fin);
+  const EBT=GP.map((v,i)=>v-EX[i]-fin[i]);h+=line('กำไร (ขาดทุน) ก่อนภาษี',EBT,'tot');
+  h+=`<tr><td>ภาษีเงินได้</td>${MON.map(()=>'<td></td>').join('')}<td class="sum">${N(t.tax)}</td><td>${P(t.tax/Rt)}</td></tr>`;
+  h+=`<tr class="big"><td>กำไร (ขาดทุน) สุทธิ</td>${MON.map(()=>'<td></td>').join('')}<td class="sum ${t.net<0?'neg-t':''}">${N(t.net)}</td><td>${P(t.net/Rt)}</td></tr></tbody>`;
+  $('#shTab').innerHTML=h;
+}
+/* ---------- สลับรูปแบบ ---------- */
+let mode=store.get('fcMode')||'dash';
+function setMode(m){mode=m;store.set('fcMode',m);
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('#vDash').hidden=m!=='dash';$('#vPL').hidden=m!=='pl';$('#vSheet').hidden=m!=='sheet';if(m==='dash')draw()}
+$('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
+setMode(mode);
 
 /* ---------- กราฟ ---------- */
 const svg=$('#chart'),fig=$('#fig');
