@@ -1,0 +1,373 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast กำไร</title>
+<meta name="claude:search" content="เว็บแอปประมาณการยอดขายและกำไรที่อ่านงบกำไรขาดทุนรายเดือนจากแท็บ Budget ใน Google Sheet ปรับเปอร์เซ็นต์ยอดขายแต่ละแบรนด์ ต้นทุนขาย ค่าใช้จ่าย และอัตราภาษี แล้วเห็นกำไรสุทธิ จุดคุ้มทุน กราฟรายเดือน และตารางสถานการณ์ทันที คล้าย financial model หรือ budget scenario planner">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a planning desk for the owner of a wholesale business
+   IDEA the budget P&L sheet turned into a live what-if: move sales and costs, read profit
+   PICTURE monthly revenue bars against the budget, with a profit strip under them
+   COLOUR white ground, ink #101418, slate-blue revenue #2f5d8a, green profit, vermilion loss
+   TYPE IBM Plex Sans Thai 700 + 400
+   LAYOUT laptop: finding headline, figure row, controls left / chart right, then scenarios and costs; phone: stacked chart then controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1215);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5d6670,#9aa3ad);--line:light-dark(#e4e6e9,#262c33);--panel:light-dark(#f5f6f8,#171b20);--rev:light-dark(#2f5d8a,#6d9cc9);--pos:light-dark(#1f7a4d,#5fc28f);--neg:light-dark(#e8400f,#ff6a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Thai',system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:22px 56px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.kick{font-size:15px;color:var(--mut)}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.08;letter-spacing:-.02em;margin:6px 0 0;font-weight:700;max-width:30ch}
+h1 .pos{color:var(--pos)}h1 .neg{color:var(--neg)}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px}
+.conn{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut)}.dot.on{background:var(--pos)}
+button{font:inherit;font-size:15px;border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+button:hover{border-color:var(--ink)}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:18px 0 0;padding-bottom:4px}
+.tabs button{white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));border-top:2px solid var(--ink);margin:18px 0 22px}
+.fg{padding:12px 14px 10px 0}
+.fg b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fg span{font-size:14px;color:var(--mut)}
+.fg small{font-size:13px;color:var(--mut);display:block}
+.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.ctl h3{font-size:16px;margin:0 0 10px}
+.sl{margin-bottom:14px}
+.sl label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.sl label b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl small{font-size:13px;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--rev);height:28px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px 'IBM Plex Sans Thai',system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.sec{margin-top:40px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--mut);font-size:14px}
+tr.cur td{background:var(--panel);font-weight:700}
+.neg-t{color:var(--neg)}
+.bars .b{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 6.5em;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.bars .t{height:12px;background:var(--panel);border-radius:3px}
+.bars .f{height:100%;background:var(--ink);border-radius:3px;opacity:.75}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog form{padding:20px}
+.f1{display:flex;flex-direction:column;gap:4px;font-size:14px;margin-bottom:12px}
+.f1 input{font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}
+.help{font-size:14px;color:var(--mut);background:var(--panel);border-radius:8px;padding:12px;margin-bottom:14px}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:9;max-width:90vw;font-size:15px}
+@media(max-width:860px){.main{grid-template-columns:1fr}.ctl{order:2}.two{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.bars .b{grid-template-columns:minmax(0,8em) minmax(0,1fr) 5.5em}.fig{min-height:320px}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">โหมดตัวอย่าง</span></div>
+    <div class="conn"><button id="btnReload" type="button" hidden>โหลดใหม่</button><button id="btnSet" type="button">เชื่อม Google Sheet</button></div>
+  </div>
+  <div class="kick" id="kick">Forecast ยอดขายและกำไร</div>
+  <h1 id="headline">กำลังคำนวณ…</h1>
+  <div class="tabs" id="tabs" role="group" aria-label="ช่องทางขาย"></div>
+
+  <div class="figs">
+    <div class="fg"><b id="kRev">–</b><span>ยอดขายทั้งปี</span><small id="kRevS"></small></div>
+    <div class="fg"><b id="kGp">–</b><span>กำไรขั้นต้น</span><small id="kGpS"></small></div>
+    <div class="fg"><b id="kExp">–</b><span>ค่าใช้จ่ายรวม</span><small id="kExpS"></small></div>
+    <div class="fg"><b id="kNet">–</b><span>กำไรสุทธิหลังภาษี</span><small id="kNetS"></small></div>
+    <div class="fg"><b id="kBe">–</b><span>จุดคุ้มทุน</span><small id="kBeS"></small></div>
+  </div>
+
+  <div class="main">
+    <div class="ctl" id="ctl"></div>
+    <div>
+      <div class="legend"><span><i style="background:var(--rev)"></i>ยอดขายประมาณการ</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>ยอดขายตามงบ</span><span><i style="background:var(--pos)"></i>กำไรก่อนภาษี</span><span><i style="background:var(--neg)"></i>ขาดทุน</span></div>
+      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="กราฟยอดขายและกำไรรายเดือน"></svg></div>
+    </div>
+  </div>
+
+  <div class="sec two">
+    <div>
+      <h2>ถ้ายอดขายไม่เป็นไปตามงบ</h2>
+      <div class="scroll"><table id="scen"></table></div>
+      <p class="note">คิดจากต้นทุนขายและค่าใช้จ่ายที่ตั้งไว้ด้านบน ค่าใช้จ่ายถือว่าคงที่ไม่ขึ้นกับยอดขาย</p>
+    </div>
+    <div>
+      <h2 id="costH">ค่าใช้จ่ายก้อนใหญ่</h2>
+      <div class="bars" id="costs"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>รายเดือน</h2>
+    <div class="scroll"><table id="monthly"></table></div>
+    <p class="note" id="foot"></p>
+  </div>
+</div>
+
+<dialog id="setDlg"><form id="setFrm">
+  <h2>เชื่อม Google Sheet งบประมาณ</h2>
+  <div class="help">แอปจะอ่านเฉพาะแท็บที่ชื่อขึ้นต้นด้วย “Budget” แบบอ่านอย่างเดียว ไม่แก้ไขชีต เดือน 1 ถึง 12 ต้องอยู่คอลัมน์ J ถึง U</div>
+  <label class="f1">OAuth Client ID<input id="s_client" required></label>
+  <label class="f1">ลิงก์ Google Sheet งบประมาณ<input id="s_sheet" placeholder="https://docs.google.com/spreadsheets/d/..." required></label>
+  <div class="acts"><button type="button" id="btnDemo">กลับโหมดตัวอย่าง</button><button type="button" id="setCancel">ปิด</button><button type="submit" class="pri">ล็อกอิน Google</button></div>
+</form></dialog>
+<div id="toast" hidden></div>
+
+<script>
+{
+const DEFAULT_CLIENT='1004952449919-oubkb67adodqtk0ovvopdpb4glb626h0.apps.googleusercontent.com';
+const SCOPE='https://www.googleapis.com/auth/spreadsheets.readonly';
+const API='https://sheets.googleapis.com/v4/spreadsheets/';
+const MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const SCEN=[80,90,100,105,110,120];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const Z=()=>Array(12).fill(0);
+const M=x=>(x/1e6).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const MB=x=>(x<0?'−':'')+'฿'+M(Math.abs(x))+' ล้าน';
+const P=x=>isFinite(x)?(x*100).toLocaleString('th-TH',{maximumFractionDigits:1})+'%':'–';
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const sess={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+const here=location.origin+location.pathname;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,3500)}
+
+let token=null,sheetId=store.get('fcSheet'),channels=[],view=0,st={},title='';
+const live=()=>!!(token&&sheetId);
+
+/* ---------- ตัวอย่าง (ตัวเลขสมมติ) ---------- */
+function demoRows(lines){const r=[['','','','','','','','','','1','2','3','4','5','6','7','8','9','10','11','12']];lines.forEach(([a,b,v])=>{const row=[a,b,'','','','','','','',...(v==null?Array(12).fill(''):typeof v==='number'?Array(12).fill(v):v)];r.push(row)});return r}
+const season=(base,amp)=>MON.map((_,i)=>Math.round(base*(1+amp*Math.sin((i-2)/12*2*Math.PI))));
+function demo(){
+  const r1=season(9e6,.18),r2=season(2.5e6,.1),r3=season(.8e6,.05);
+  const a=demoRows([['รายได้จากการขาย'],['','สินค้าแบรนด์หลัก',r1],['','Goneo',r2],['','แบรนด์รอง',r3],['รวม รายได้การขาย','',r1.map((x,i)=>x+r2[i]+r3[i])],
+    ['ต้นทุนการขาย'],['','สินค้าแบรนด์หลัก',r1.map(x=>x*.9)],['','Goneo',r2.map(x=>x*.72)],['','แบรนด์รอง',r3.map(x=>x*.85)],['รวม ต้นทุนการขาย'],
+    ['กำไร (ขาดทุน) ขั้นต้น'],['ค่าใช้จ่ายในการขาย'],['รวม ค่าใช้จ่ายในการขาย','',420000],['รวม ค่าใช้จ่ายพนักงาน','',780000],['รวม ค่าใช้จ่ายสำนักงาน','',210000],['รวม ค่าบริการวิชาชีพ','',95000],['รวม ค่าใช้จ่ายอื่น','',60000],
+    ['รวม ค่าใช้จ่าย','',1565000],['รวม ต้นทุนทางการเงิน','',40000]]);
+  const o1=season(1.6e6,.25);
+  const b=demoRows([['รายได้จากการขาย'],['','ขายออนไลน์',o1],['รวม รายได้การขาย','',o1],['ต้นทุนการขาย'],['','ขายออนไลน์',o1.map(x=>x*.68)],
+    ['กำไร (ขาดทุน) ขั้นต้น'],['รวม ค่าโฆษณาและการตลาด','',190000],['รวม ค่าใช้จ่ายพนักงาน','',150000],['รวม ค่าธรรมเนียมแพลตฟอร์ม','',95000],['รวม ค่าใช้จ่าย','',435000]]);
+  return [parseTab('Budget ขายส่ง (ตัวอย่าง)',a),parseTab('Budget Online (ตัวอย่าง)',b)];
+}
+
+/* ---------- อ่านงบจากชีต ---------- */
+const isNumStr=v=>typeof v==='string'&&/^[-−\d,.\s%฿()]+$/.test(v.trim())&&/\d/.test(v);
+const toNum=v=>typeof v==='number'?v:isNumStr(v)?(parseFloat(v.replace(/[,\s%฿()]/g,'').replace('−','-'))||0):0;
+function parseTab(name,rows){
+  const ch={name:name.replace(/^Budget\s*/i,'').trim()||name,rev:[],cogs:[],groups:[],items:[],revTotal:null,expTotal:null,fin:Z(),tax:null,net:null};
+  let sec=null;
+  rows.slice(1).forEach(r=>{
+    const label=r.slice(0,4).filter(v=>typeof v==='string'&&v.trim()&&!isNumStr(v)&&!v.trim().startsWith('#')).map(v=>v.trim()).join(' · ');
+    const raw=r.slice(9,21),has=raw.some(v=>typeof v==='number'||isNumStr(v)),m=Array.from({length:12},(_,k)=>toNum(raw[k]));
+    if(!label)return;
+    const t=label;
+    if(/^รายได้จาก/.test(t)){sec='rev';return}
+    if(/^ต้นทุนการขาย|^ต้นทุนขาย/.test(t)){sec='cogs';return}
+    if(/^รวม\s*รายได้/.test(t)){if(has)ch.revTotal=m;sec=null;return}
+    if(/^รวม\s*ต้นทุน(การ)?ขาย/.test(t)){sec=null;return}
+    if(/^กำไร.*ขั้นต้น/.test(t)){sec='exp';return}
+    if(/^รวม\s*ค่าใช้จ่าย\s*(·|$)/.test(t)){if(has)ch.expTotal=m;sec=null;return}
+    if(/^รวม\s*ต้นทุนทางการเงิน/.test(t)){if(has)ch.fin=m;return}
+    if(/^รวม\s*ภาษีเงินได้/.test(t)){if(has)ch.tax=m;return}
+    if(/^กำไร.*สุทธิ/.test(t)){if(has)ch.net=m;return}
+    if(!has)return;
+    const short=t.split(' · ').slice(-1)[0];
+    if(sec==='rev')ch.rev.push({label:short,m});
+    else if(sec==='cogs')ch.cogs.push({label:short,m});
+    else if(sec==='exp'){if(/^รวม/.test(t))ch.groups.push({label:t.split(' · ')[0].replace(/^รวม\s*/,''),m});else ch.items.push({label:t.split(' · ')[0],m})}
+  });
+  if(!ch.rev.length&&ch.revTotal)ch.rev=[{label:'ยอดขาย',m:ch.revTotal}];
+  ch.rev=ch.rev.filter(l=>sum(l.m)!==0);
+  const revSum=sum(ch.rev.map(l=>sum(l.m))),cogsSum=sum(ch.cogs.map(l=>sum(l.m)));
+  const pair=ch.cogs.length===ch.rev.length;
+  ch.rev.forEach((l,i)=>{const R=sum(l.m);l.ratio=pair&&R?sum(ch.cogs[i].m)/R:(revSum?cogsSum/revSum:0)});
+  if(!ch.expTotal)ch.expTotal=Array.from({length:12},(_,k)=>sum((ch.groups.length?ch.groups:ch.items).map(g=>g.m[k])));
+  const breakdown=ch.groups.length?ch.groups:ch.items,E=sum(ch.expTotal),other=E-sum(breakdown.map(g=>sum(g.m)));
+  ch.costs=breakdown.map(g=>({label:g.label,v:sum(g.m)})).filter(g=>g.v>0);
+  if(other>E*.01)ch.costs.push({label:'อื่นๆ',v:other});
+  const base=calc(ch,defaults(ch));
+  ch.taxBase=ch.tax&&base.ebt>0?Math.min(.4,Math.max(0,sum(ch.tax)/base.ebt)):.2;
+  return ch;
+}
+
+/* ---------- โมเดล ---------- */
+function defaults(ch){return{pct:ch.rev.map(()=>100),cost:0,exp:100,tax:ch.taxBase??.2}}
+function S(ch){return st[ch.name]||(st[ch.name]=defaults(ch))}
+function calc(ch,s,mult=1,uni=false){
+  const rev=Z(),cogs=Z(),bud=Z(),exp=Z(),fin=ch.fin.slice();
+  for(let k=0;k<12;k++){
+    ch.rev.forEach((l,i)=>{const v=l.m[k]*(uni?100:(s.pct[i]??100))/100*mult;rev[k]+=v;cogs[k]+=v*Math.max(0,l.ratio+s.cost/100);bud[k]+=l.m[k]});
+    exp[k]=ch.expTotal[k]*s.exp/100;
+  }
+  const gp=rev.map((v,k)=>v-cogs[k]),ebtM=gp.map((v,k)=>v-exp[k]-fin[k]);
+  const R=sum(rev),GP=sum(gp),E=sum(exp),F=sum(fin),EBT=sum(ebtM),tax=Math.max(0,EBT)*s.tax;
+  const B=sum(bud),u=GP>0?(E+F)/GP:Infinity;
+  return{rev,cogs,gp,exp,fin,ebtM,bud,R,GP,E,F,ebt:EBT,tax,net:EBT-tax,B,be:u*R,beP:B?u*R/B:Infinity};
+}
+function add(a,b){if(!a)return b;const o={};for(const k in b)o[k]=Array.isArray(b[k])?b[k].map((v,i)=>v+a[k][i]):a[k]+b[k];return o}
+function total(mult,uni=false){
+  if(view>0){const ch=channels[view-1];return calc(ch,S(ch),mult,uni)}
+  let t=null;channels.forEach(ch=>t=add(t,calc(ch,S(ch),mult,uni)));
+  const u=t.GP>0?(t.E+t.F)/t.GP:Infinity;t.be=u*t.R;t.beP=t.B?u*t.R/t.B:Infinity;return t;
+}
+
+/* ---------- แสดงผล ---------- */
+function renderTabs(){
+  $('#tabs').innerHTML=['รวมทุกช่องทาง',...channels.map(c=>c.name)].map((n,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===view}">${esc(n)}</button>`).join('');
+}
+function renderCtl(){
+  const el=$('#ctl');
+  if(view===0){
+    const avg=Math.round(sum(channels.map(c=>sum(S(c).pct)))/Math.max(1,sum(channels.map(c=>c.rev.length))));
+    el.innerHTML=`<h3>สมมติฐานรวม</h3>
+      <div class="sl"><label for="allPct">ยอดขายทุกช่องทาง เทียบงบ<b id="allPctV">${avg}%</b></label><input id="allPct" type="range" min="50" max="150" step="1" value="${avg}"><small>ใช้ค่าเดียวกันกับทุกแบรนด์ทุกช่องทาง</small></div>
+      <p class="note">เลือกช่องทางด้านบนเพื่อปรับแยกแต่ละแบรนด์ ต้นทุนขาย และค่าใช้จ่าย</p>
+      <div class="row2"><button type="button" id="btnReset">ล้างสมมติฐานทั้งหมด</button></div>`;
+    return;
+  }
+  const ch=channels[view-1],s=S(ch);
+  el.innerHTML=`<h3>ยอดขายเทียบงบ</h3>`+ch.rev.map((l,i)=>`<div class="sl"><label for="p${i}">${esc(l.label)}<b id="pv${i}">${s.pct[i]}%</b></label><input id="p${i}" data-p="${i}" type="range" min="0" max="200" step="1" value="${s.pct[i]}"><small>งบ ${MB(sum(l.m))} · ต้นทุน ${P(l.ratio)}</small></div>`).join('')+
+    `<h3>ต้นทุนและค่าใช้จ่าย</h3>
+    <div class="sl"><label for="cost">ต้นทุนขาย เพิ่ม/ลด<b id="costV">${s.cost>0?'+':''}${s.cost} จุด</b></label><input id="cost" type="range" min="-10" max="10" step="0.5" value="${s.cost}"><small>ลบ 1 จุด เช่นต่อรองราคาทุนได้ถูกลง 1% ของยอดขาย</small></div>
+    <div class="sl"><label for="exp">ค่าใช้จ่ายเทียบงบ<b id="expV">${s.exp}%</b></label><input id="exp" type="range" min="50" max="150" step="1" value="${s.exp}"></div>
+    <div class="sl"><label for="tax">อัตราภาษีเงินได้<b id="taxV">${Math.round(s.tax*100)}%</b></label><input id="tax" type="range" min="0" max="30" step="1" value="${Math.round(s.tax*100)}"></div>
+    <div class="row2"><button type="button" id="btnReset">กลับไปตามงบ</button></div>`;
+}
+function render(){
+  if(!channels.length)return;
+  const t=total(1),name=view?channels[view-1].name:'ทุกช่องทาง';
+  const cls=t.net>=0?'pos':'neg';
+  $('#kick').textContent=`Forecast ยอดขายและกำไร · ${title||'งบประมาณ'} · ${name}`;
+  $('#headline').innerHTML=`ขายได้ ${esc(P(t.R/t.B))} ของงบ กำไรสุทธิ <span class="${cls}">${esc(MB(t.net))}</span> ${isFinite(t.beP)?`จุดคุ้มทุนอยู่ที่ ${esc(P(t.beP))} ของงบ`:'ยังไม่มีจุดคุ้มทุน'}`;
+  $('#kRev').textContent=MB(t.R);$('#kRevS').textContent=`งบ ${MB(t.B)}`;
+  $('#kGp').textContent=MB(t.GP);$('#kGpS').textContent=`${P(t.GP/t.R)} ของยอดขาย`;
+  $('#kExp').textContent=MB(t.E+t.F);$('#kExpS').textContent=`${P((t.E+t.F)/t.R)} ของยอดขาย`;
+  $('#kNet').textContent=MB(t.net);$('#kNetS').textContent=`${P(t.net/t.R)} · ภาษี ${MB(t.tax)}`;
+  $('#kNet').style.color=t.net<0?'var(--neg)':'';
+  $('#kBe').textContent=isFinite(t.be)?MB(t.be):'–';$('#kBeS').textContent=isFinite(t.beP)?`${P(t.beP)} ของงบ · เผื่อได้ ${P(1-t.beP/(t.R/t.B))}`:'กำไรขั้นต้นติดลบ';
+  // scenarios
+  const cur=Math.round(t.R/t.B*100);
+  $('#scen').innerHTML=`<thead><tr><th>% ของงบ</th><th>ยอดขาย</th><th>กำไรขั้นต้น</th><th>กำไรสุทธิ</th><th>% สุทธิ</th></tr></thead><tbody>`+
+    SCEN.map(p=>{const x=total(p/100,true);return `<tr class="${p===cur?'cur':''}"><td>${p}%</td><td>${M(x.R)}</td><td>${M(x.GP)}</td><td class="${x.net<0?'neg-t':''}">${M(x.net)}</td><td>${P(x.net/x.R)}</td></tr>`}).join('')+`</tbody>`;
+  // costs
+  const costs={};(view?[channels[view-1]]:channels).forEach(ch=>ch.costs.forEach(c=>costs[c.label]=(costs[c.label]||0)+c.v*S(ch).exp/100));
+  const list=Object.entries(costs).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=list[0]?list[0][1]:1;
+  $('#costs').innerHTML=list.length?list.map(([l,v])=>`<div class="b"><span>${esc(l)}</span><div class="t"><div class="f" style="width:${v/mx*100}%"></div></div><span class="v">${M(v)} ล้าน</span></div>`).join(''):'<p class="note">ไม่พบรายการค่าใช้จ่ายแยกหมวดในชีต</p>';
+  // monthly
+  const rows=[['ยอดขายตามงบ',t.bud],['ยอดขายประมาณการ',t.rev],['กำไรขั้นต้น',t.gp],['ค่าใช้จ่าย',t.exp.map((v,k)=>v+t.fin[k])],['กำไรก่อนภาษี',t.ebtM]];
+  $('#monthly').innerHTML=`<thead><tr><th>ล้านบาท</th>${MON.map(m=>`<th>${m}</th>`).join('')}<th>ทั้งปี</th></tr></thead><tbody>`+
+    rows.map(([l,a])=>`<tr><td>${l}</td>${a.map(v=>`<td class="${v<0?'neg-t':''}">${M(v)}</td>`).join('')}<td class="${sum(a)<0?'neg-t':''}"><b>${M(sum(a))}</b></td></tr>`).join('')+`</tbody>`;
+  $('#foot').textContent=live()?'ตัวเลขอ่านจาก Google Sheet ตอนโหลดหน้า กด “โหลดใหม่” ถ้าแก้งบในชีต':'ตัวเลขตัวอย่างทั้งหมดเป็นตัวเลขสมมติ กด “เชื่อม Google Sheet” เพื่อใช้งบจริง';
+  draw();
+}
+
+/* ---------- กราฟ ---------- */
+const svg=$('#chart'),fig=$('#fig');
+function draw(){
+  if(!channels.length)return;
+  const t=total(1),W=fig.clientWidth,H=fig.clientHeight,L=W<520?40:56,R=8,T=26,B=26,gap=22;
+  const h1=(H-T-B-gap)*.68,h2=(H-T-B-gap)-h1,y2=T+h1+gap;
+  const mx=Math.max(...t.rev,...t.bud,1),ticks=nice(mx),bw=(W-L-R)/12,ys=v=>T+h1-v/ticks.top*h1;
+  const pm=Math.max(...t.ebtM.map(Math.abs),1),zy=y2+h2/2,ps=v=>v/pm*(h2/2-2);
+  let s='';
+  ticks.vals.forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${L-6}" y="${ys(v)+4}" text-anchor="end">${(v/1e6).toLocaleString('th-TH',{maximumFractionDigits:1})}</text>`});
+  s+=`<text x="${L-6}" y="${T-2}" text-anchor="end">ล้าน</text>`;
+  t.rev.forEach((v,k)=>{const x=L+k*bw,w=bw*.62,xo=x+(bw-w)/2;
+    s+=`<rect x="${xo}" y="${ys(v)}" width="${w}" height="${Math.max(0,T+h1-ys(v))}" fill="var(--rev)" rx="2"/>`;
+    s+=`<line x1="${xo-3}" x2="${xo+w+3}" y1="${ys(t.bud[k])}" y2="${ys(t.bud[k])}" stroke="var(--ink)" stroke-width="2"/>`;
+    const p=t.ebtM[k],hh=Math.abs(ps(p));
+    s+=`<rect x="${xo}" y="${p>=0?zy-hh:zy}" width="${w}" height="${Math.max(1,hh)}" fill="${p>=0?'var(--pos)':'var(--neg)'}" rx="2"/>`;
+    if(W>=520||k%2===0)s+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${MON[k]}</text>`;
+  });
+  s+=`<line x1="${L}" x2="${W-R}" y1="${zy}" y2="${zy}" stroke="var(--mut)"/><text x="${L-6}" y="${zy+4}" text-anchor="end">0</text><text x="${L}" y="${y2-6}">กำไรก่อนภาษีรายเดือน</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+}
+function nice(mx){const raw=mx/4,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=raw);const vals=[];for(let v=0;v<=mx+st*.01;v+=st)vals.push(v);if(vals[vals.length-1]<mx)vals.push(vals[vals.length-1]+st);return{vals,top:vals[vals.length-1]}}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+
+/* ---------- เหตุการณ์ ---------- */
+function save(){store.set('fcState:'+(sheetId||'demo'),JSON.stringify(st))}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=+b.dataset.v;renderTabs();renderCtl();render()});
+$('#ctl').addEventListener('input',e=>{
+  const el=e.target;
+  if(el.id==='allPct'){channels.forEach(c=>{S(c).pct=c.rev.map(()=>+el.value)});$('#allPctV').textContent=el.value+'%'}
+  else{const ch=channels[view-1],s=S(ch);
+    if(el.dataset.p!=null){s.pct[+el.dataset.p]=+el.value;$('#pv'+el.dataset.p).textContent=el.value+'%'}
+    if(el.id==='cost'){s.cost=+el.value;$('#costV').textContent=(s.cost>0?'+':'')+s.cost+' จุด'}
+    if(el.id==='exp'){s.exp=+el.value;$('#expV').textContent=el.value+'%'}
+    if(el.id==='tax'){s.tax=+el.value/100;$('#taxV').textContent=el.value+'%'}}
+  save();render();
+});
+$('#ctl').addEventListener('click',e=>{if(e.target.id!=='btnReset')return;
+  if(view===0)st={};else delete st[channels[view-1].name];save();renderCtl();render()});
+
+/* ---------- Google ---------- */
+function login(cid){const s=Math.random().toString(36).slice(2);sess.set('fcOauth',s);
+  const u=new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  Object.entries({client_id:cid,redirect_uri:here,response_type:'token',scope:SCOPE,include_granted_scopes:'true',state:s,prompt:'select_account'}).forEach(([k,v])=>u.searchParams.set(k,v));
+  location.href=u.toString()}
+function readToken(){
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('access_token')&&h.get('state')===sess.get('fcOauth')){sess.set('fcTok',h.get('access_token'));sess.set('fcExp',Date.now()+(+h.get('expires_in')-60)*1000);history.replaceState(null,'',here)}
+  else if(h.get('error')){toast('ล็อกอินไม่สำเร็จ: '+h.get('error'));history.replaceState(null,'',here)}
+  const t=sess.get('fcTok');token=t&&+sess.get('fcExp')>Date.now()?t:null;
+}
+async function api(path){
+  if(!token||+sess.get('fcExp')<Date.now()){token=null;setConn();throw new Error('ล็อกอินหมดอายุ กดเชื่อมใหม่อีกครั้ง')}
+  const r=await fetch(API+sheetId+path,{headers:{Authorization:'Bearer '+token}});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){sess.del('fcTok');token=null;setConn();throw new Error('ล็อกอินหมดอายุ กดเชื่อมใหม่อีกครั้ง')}
+  if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));return j;
+}
+async function loadLive(){
+  $('#headline').textContent='กำลังอ่านงบจาก Google Sheet…';
+  const meta=await api('?fields=properties.title,sheets.properties.title');
+  title=meta.properties.title;
+  const tabs=meta.sheets.map(s=>s.properties.title).filter(n=>/^budget/i.test(n.trim()));
+  if(!tabs.length)throw new Error('ไม่พบแท็บที่ชื่อขึ้นต้นด้วย Budget');
+  const q=tabs.map(n=>'ranges='+encodeURIComponent(`'${n.replace(/'/g,"''")}'!A1:U400`)).join('&');
+  const d=await api(`/values:batchGet?${q}&valueRenderOption=UNFORMATTED_VALUE`);
+  return d.valueRanges.map((vr,i)=>parseTab(tabs[i],vr.values||[])).filter(c=>c.rev.length);
+}
+function setConn(){
+  $('#dot').classList.toggle('on',live());
+  $('#connTxt').textContent=live()?'เชื่อมกับ Google Sheet แล้ว':sheetId?'ยังไม่ได้ล็อกอิน':'โหมดตัวอย่าง (ตัวเลขสมมติ)';
+  $('#btnSet').textContent=live()?'ตั้งค่า':'เชื่อม Google Sheet';$('#btnReload').hidden=!live();
+}
+async function boot(){
+  setConn();
+  try{st=JSON.parse(store.get('fcState:'+(sheetId&&token?sheetId:'demo'))||'{}')}catch(e){st={}}
+  try{channels=live()?await loadLive():demo();if(!live())title='ตัวอย่าง'}
+  catch(e){toast('อ่านชีตไม่สำเร็จ: '+e.message);channels=demo();title='ตัวอย่าง';token=null;setConn()}
+  if(!channels.length){$('#headline').textContent='ไม่พบรายการยอดขายในแท็บ Budget';return}
+  view=Math.min(view,channels.length);renderTabs();renderCtl();render();
+}
+const setDlg=$('#setDlg');
+$('#btnSet').addEventListener('click',()=>{$('#s_client').value=store.get('fcClient')||DEFAULT_CLIENT;$('#s_sheet').value=store.get('fcSheetUrl')||'';setDlg.showModal()});
+$('#setCancel').addEventListener('click',()=>setDlg.close());
+$('#btnReload').addEventListener('click',boot);
+$('#btnDemo').addEventListener('click',()=>{sess.del('fcTok');token=null;sheetId=null;store.del('fcSheet');setDlg.close();boot()});
+$('#setFrm').addEventListener('submit',e=>{e.preventDefault();
+  const raw=$('#s_sheet').value.trim(),m=raw.match(/\/d\/([a-zA-Z0-9_-]+)/),id=m?m[1]:raw;
+  if(!/^[a-zA-Z0-9_-]{20,}$/.test(id))return toast('ลิงก์ชีตไม่ถูกต้อง');
+  store.set('fcClient',$('#s_client').value.trim());store.set('fcSheetUrl',raw);store.set('fcSheet',id);sheetId=id;login($('#s_client').value.trim());
+});
+readToken();boot();
+}
+</script>
