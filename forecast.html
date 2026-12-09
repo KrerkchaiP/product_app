@@ -92,7 +92,10 @@ h1 .chip{font-size:16px;vertical-align:middle;margin-left:8px;padding:4px 14px}
 .sc .net{font-size:clamp(22px,2.6vw,28px);font-weight:700;line-height:1.2;margin-top:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sc .l{font-size:13px;color:var(--mut);margin-top:6px;font-variant-numeric:tabular-nums}
 @media(max-width:860px){.scs{grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr))}}
-.more h3{font-size:17px;margin:0 0 10px}
+.more h3{font-size:18px;margin:0 0 10px}
+.sec h2{font-size:24px}
+.brands .b{grid-template-columns:minmax(0,7em) minmax(0,1fr) 6em;padding:8px 0;font-size:16px}
+.brands .t{height:18px}
 details.more{border-top:1px solid var(--line);padding-top:8px}
 details summary{cursor:pointer;font-size:22px;font-weight:700;margin-bottom:12px;min-height:44px;display:flex;align-items:center}
 @media(max-width:600px){.pl .r{grid-template-columns:minmax(0,7em) minmax(0,1fr) 5.6em 3.4em;font-size:14px;gap:6px}}
@@ -126,42 +129,42 @@ dialog form{padding:20px}
   <h1 id="headline">กำลังคำนวณ…</h1>
   <div class="tabs" id="tabs" role="group" aria-label="ช่องทางขาย"></div>
 
-  <p class="sub" id="sub"></p>
-
   <div class="figs">
     <div class="fg"><span>ยอดขายทั้งปี</span><b id="kRev">–</b><small id="kRevS"></small></div>
     <div class="fg"><span>กำไรสุทธิ (หลังภาษี)</span><b id="kNet">–</b><small id="kNetS"></small></div>
     <div class="fg"><span>ต้องขายอย่างน้อย</span><b id="kBe">–</b><small id="kBeS"></small></div>
   </div>
 
-  <div class="sec2 two">
-    <div><h2 id="cmpH">แต่ละช่องทางเป็นยังไง</h2><div class="scroll"><table id="cmp"></table></div><p class="note" id="cmpNote"></p><div class="bars brands" id="brands"></div></div>
-    <div><h2>เงินหายไปไหนบ้าง</h2><div class="pl" id="pl"></div></div>
-  </div>
-
-  <h2>ลองปรับดู ถ้าขายได้มากหรือน้อยกว่างบ</h2>
-  <div class="main">
-    <div class="ctl" id="ctl"></div>
-    <div>
-      <div class="legend"><span><i style="background:#d9822b"></i>Goneo</span><span><i style="background:#2f6fb0"></i>ไบร</span><span><i style="background:#8a94a0"></i>สินค้าอื่น</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>ยอดขายตามงบ</span><span><i style="background:var(--pos)"></i>กำไรก่อนภาษี</span><span><i style="background:var(--neg)"></i>ขาดทุน</span></div>
-      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="กราฟยอดขายและกำไรรายเดือน"></svg></div>
-    </div>
-  </div>
-
   <div class="sec">
-    <h2>5 สถานการณ์ ถ้ายอดขายไม่เป็นไปตามงบ</h2>
+    <h2>ถ้าขายไม่ได้ตามงบ จะเป็นยังไง</h2>
     <div class="scs" id="scen"></div>
-    <p class="note">ยอดขายคิดเป็น % ของงบ ใช้ต้นทุนขายและค่าใช้จ่ายตามที่ตั้งไว้ด้านบน ค่าใช้จ่ายถือว่าคงที่ไม่ขึ้นกับยอดขาย</p>
   </div>
 
   <div class="sec">
-    <h2 id="costH">ค่าใช้จ่ายแต่ละหมวด คิดเป็นกี่ % ของยอดขาย</h2>
+    <h2>ขายแบรนด์ไหนได้เท่าไร</h2>
+    <div class="bars brands" id="brands"></div>
+  </div>
+
+  <div class="sec">
+    <h2 id="costH">ค่าใช้จ่ายกินไปกี่ % ของยอดขาย</h2>
     <div class="bars cost" id="costs"></div>
   </div>
 
   <details class="sec more">
-    <summary>ดูรายละเอียดเพิ่มเติม</summary>
-    <h3 style="margin-top:28px">ตัวเลขรายเดือน</h3>
+    <summary>ดูละเอียด และปรับตัวเลขเอง</summary>
+    <div class="two">
+      <div><h3 id="cmpH">แต่ละช่องทางเป็นยังไง</h3><div class="scroll"><table id="cmp"></table></div><p class="note" id="cmpNote"></p></div>
+      <div><h3>เงินหายไปไหนบ้าง</h3><div class="pl" id="pl"></div></div>
+    </div>
+    <h3 style="margin-top:32px">ลองปรับดู ถ้าขายได้มากหรือน้อยกว่างบ</h3>
+    <div class="main">
+      <div class="ctl" id="ctl"></div>
+      <div>
+        <div class="legend"><span><i style="background:#d9822b"></i>Goneo</span><span><i style="background:#2f6fb0"></i>ไบร</span><span><i style="background:#8a94a0"></i>สินค้าอื่น</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>ยอดขายตามงบ</span><span><i style="background:var(--pos)"></i>กำไรก่อนภาษี</span><span><i style="background:var(--neg)"></i>ขาดทุน</span></div>
+        <div class="fig" id="fig"><svg id="chart" role="img" aria-label="กราฟยอดขายและกำไรรายเดือน"></svg></div>
+      </div>
+    </div>
+    <h3 style="margin-top:32px">ตัวเลขรายเดือน</h3>
     <div class="scroll"><table id="monthly"></table></div>
   </details>
   <p class="note" id="foot"></p>
@@ -314,7 +317,6 @@ function render(){
   $('#kick').textContent=`Forecast ยอดขายและกำไร · ${title||'งบประมาณ'} · ${name}`;
   const chip=(x)=>{const room=x.R/x.B-x.beP;return x.net<0?'<span class="chip bad">ขาดทุน</span>':room>=.15?'<span class="chip ok">ปลอดภัย</span>':room>=.05?'<span class="chip warn">ต้องระวัง</span>':'<span class="chip bad">เสี่ยง</span>'};
   $('#headline').innerHTML=`${t.net>=0?'กำไร':'ขาดทุน'}สุทธิทั้งปี <span class="${cls}">${esc(MB(Math.abs(t.net)).replace('−',''))}</span>${chip(t)}`;
-  $('#sub').innerHTML=isFinite(t.beP)?`ถ้าขายได้ <b>${esc(P(t.R/t.B))} ของงบ</b> · ต้องขายให้ได้อย่างน้อย <b>${esc(P(t.beP))} ของงบ</b> ถึงจะไม่ขาดทุน`:`ถ้าขายได้ <b>${esc(P(t.R/t.B))} ของงบ</b> · กำไรขั้นต้นติดลบ ขายเพิ่มก็ยังไม่คุ้มทุน`;
   $('#kRev').textContent=MB(t.R);$('#kRevS').textContent=`งบตั้งไว้ ${MB(t.B)}`;
   $('#kNet').textContent=MB(t.net);$('#kNetS').textContent=`เหลือ ${P(t.net/t.R)} ของยอดขาย`;
   $('#kNet').style.color=t.net<0?'var(--neg)':'var(--pos)';
@@ -341,10 +343,10 @@ function render(){
   }
   // สรุปตามแบรนด์
   const bb=byBrand(),bR=sum(bb.map(b=>sum(b.rev)))||1;
-  $('#brands').innerHTML=bb.length>1||view===0?`<h3>แยกตามแบรนด์</h3>`+bb.map(b=>{const r=sum(b.rev),g=sum(b.gp);return `<div class="b"><span>${sw(b.c)}${esc(b.n)}</span><div class="t"><div class="f" style="width:${r/bR*100}%;background:${b.c};opacity:1"></div></div><span class="v">${M(r)} ล้าน</span><span class="v mu">${P(r/bR)} · กำไรขั้นต้น ${P(r?g/r:0)}</span></div>`}).join(''):'';
+  $('#brands').innerHTML=bb.length?bb.map(b=>{const r=sum(b.rev),g=sum(b.gp);return `<div class="b"><span>${sw(b.c)}${esc(b.n)}</span><div class="t"><div class="f" style="width:${r/bR*100}%;background:${b.c};opacity:1"></div></div><span class="v">${M(r)} ล้าน</span><span class="v mu">${P(r/bR)} · กำไรขั้นต้น ${P(r?g/r:0)}</span></div>`}).join(''):'<p class="note">ไม่พบรายการสินค้าในชีต</p>';
   // 5 สถานการณ์
   const cur=Math.round(t.R/t.B*100);
-  $('#scen').innerHTML=SCEN.map(([n,p,c])=>{const x=total(p/100,true);return `<div class="sc ${p===cur?'cur':''}" style="--c:${c}"><div class="n">${n}</div><div class="pc">ขายได้ ${p}% ของงบ</div><div class="net" style="color:${x.net<0?'var(--neg)':'var(--pos)'}">${x.net<0?'ขาดทุน':'กำไร'} ${M(Math.abs(x.net))}</div><div class="l">ล้านบาท · ยอดขาย ${M(x.R)} ล้าน</div></div>`}).join('');
+  $('#scen').innerHTML=SCEN.map(([n,p,c])=>{const x=total(p/100,true);return `<div class="sc ${p===cur?'cur':''}" style="--c:${c}"><div class="n">${n}</div><div class="pc">ขายได้ ${p}% ของงบ</div><div class="net" style="color:${x.net<0?'var(--neg)':'var(--pos)'}">${x.net<0?'ขาดทุน':'กำไร'} ${M(Math.abs(x.net))}</div><div class="l">ล้านบาท</div></div>`}).join('');
   // costs
   const costs={};(view?[channels[view-1]]:channels).forEach(ch=>ch.costs.forEach(c=>costs[c.label]=(costs[c.label]||0)+c.v*S(ch).exp/100));
   const list=Object.entries(costs).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=list[0]?list[0][1]:1;
