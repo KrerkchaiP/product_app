@@ -117,6 +117,14 @@ table.sh td:first-child,table.sh th:first-child{position:sticky;left:0;backgroun
 table.sh tr.hd td:first-child{background:var(--panel)}
 table.sh td.sum{font-weight:700;border-left:1px solid var(--line)}
 #plTab td:first-child,#plTab th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}#plTab tr.hd td:first-child{background:var(--panel)}@media(max-width:600px){#plTab td:first-child{min-width:9.5em;white-space:normal}}
+.ana{margin:22px 0 8px;border:1px solid var(--line);border-radius:12px;padding:16px 18px 6px}
+.ana h2{font-size:20px;margin:0 0 10px}
+.ana ul{list-style:none;margin:0;padding:0}
+.ana li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:16px;line-height:1.5}
+.ana li:first-child{border-top:0}
+.ana li i{width:12px;height:12px;border-radius:50%;margin-top:7px}
+.ana li b{font-weight:700}
+.ana .ok i{background:var(--pos)}.ana .warn i{background:#d99a00}.ana .bad i{background:var(--neg)}.ana .info i{background:var(--rev)}
 details summary{cursor:pointer;font-size:22px;font-weight:700;margin-bottom:12px;min-height:44px;display:flex;align-items:center}
 @media(max-width:600px){.pl .r{grid-template-columns:minmax(0,7em) minmax(0,1fr) 5.6em 3.4em;font-size:14px;gap:6px}}
 .pl .p{font-size:14px;color:var(--ink);font-weight:500}
@@ -152,6 +160,8 @@ dialog form{padding:20px}
   <div class="modes" id="modes" role="group" aria-label="รูปแบบการแสดงผล">
     <button type="button" data-m="dash">แดชบอร์ด</button><button type="button" data-m="pl">งบกำไรขาดทุน 5 สถานการณ์</button><button type="button" data-m="sheet">แบบชีตงบ รายเดือน</button>
   </div>
+
+  <div class="ana" id="ana"></div>
 
   <div id="vPL" hidden>
     <h2>ประมาณการงบกำไรขาดทุน</h2>
@@ -395,7 +405,7 @@ function render(){
   $('#monthly').innerHTML=`<thead><tr><th>ล้านบาท</th>${MON.map(m=>`<th>${m}</th>`).join('')}<th>ทั้งปี</th></tr></thead><tbody>`+
     rows.map(([l,a])=>`<tr><td>${l}</td>${a.map(v=>`<td class="${v<0?'neg-t':''}">${M(v)}</td>`).join('')}<td class="${sum(a)<0?'neg-t':''}"><b>${M(sum(a))}</b></td></tr>`).join('')+`</tbody>`;
   $('#foot').textContent=live()?'ตัวเลขอ่านจาก Google Sheet ตอนโหลดหน้า กด “โหลดใหม่” ถ้าแก้งบในชีต':'ตัวเลขตัวอย่างทั้งหมดเป็นตัวเลขสมมติ กด “เชื่อม Google Sheet” เพื่อใช้งบจริง';
-  draw();renderPL();renderSheet();
+  draw();renderPL();renderSheet();renderAna();
 }
 /* ---------- งบมาตรฐาน 5 สถานการณ์ ---------- */
 function brandAt(mult){
@@ -430,6 +440,33 @@ function renderPL(){
   h+=row('กำไรสุทธิ',x=>x.t.net,'big');
   h+=`<tr><td>จุดคุ้มทุน (% ของงบ)</td>${xs.map((x,i)=>`<td class="${i===2?'base':''}">${isFinite(x.t.beP)?P(x.t.beP):'–'}</td>`).join('')}</tr></tbody>`;
   $('#plTab').innerHTML=h;
+}
+/* ---------- บทวิเคราะห์อัตโนมัติ ---------- */
+function renderAna(){
+  const t=total(1),out=[],L=(c,h)=>out.push(`<li class="${c}"><i></i><span>${h}</span></li>`),b=v=>`<b>${esc(v)}</b>`;
+  const cur=t.R/t.B,room=cur-t.beP;
+  // 1 สถานะรวม
+  if(t.net<0)L('bad',`ตามตัวเลขตอนนี้ ${b('ขาดทุน '+MB(-t.net))} ต้องขายให้ได้ ${b(P(t.beP))} ของงบถึงจะเท่าทุน แต่ตอนนี้ขายได้ ${b(P(cur))}`);
+  else L(room>=.15?'ok':room>=.05?'warn':'bad',`กำไรสุทธิ ${b(MB(t.net))} หรือ ${b(P(t.net/t.R))} ของยอดขาย ยอดขายตกลงได้อีก ${b(P(room))} ของงบก่อนจะเริ่มขาดทุน ${room<.05?'ถือว่าบางมาก':room<.15?'ยังต้องระวัง':'ถือว่ามีที่เผื่อพอสมควร'}`);
+  // 2 ความไวของกำไร
+  if(t.R>0){const per1=t.GP/t.R*t.B*.01;L('info',`ยอดขายขยับทุก ${b('1% ของงบ')} กำไรก่อนภาษีขยับประมาณ ${b(MB(per1))} ส่วนถ้าลดต้นทุนขายได้ ${b('1 จุด')} กำไรเพิ่มประมาณ ${b(MB(t.R*.01))} ${t.R*.01>per1*3?'ซึ่งได้ผลกว่าเพิ่มยอดขายหลายเท่า เรื่องต่อรองราคาทุนจึงคุ้มที่สุด':''}`)}
+  // 3 แบรนด์
+  const bb=byBrand().map(x=>({n:x.n,r:sum(x.rev),g:sum(x.gp)})).filter(x=>x.r>0);
+  if(bb.length>1){const R0=sum(bb.map(x=>x.r)),G0=sum(bb.map(x=>x.g))||1,best=[...bb].sort((a,c)=>c.g/c.r-a.g/a.r)[0],big=[...bb].sort((a,c)=>c.r-a.r)[0];
+    L(best===big?'ok':'warn','อัตรากำไรขั้นต้น '+bb.map(x=>`${esc(x.n)} ${b(P(x.g/x.r))}`).join(' · ')+(best===big?` ${esc(big.n)} ทั้งขายเยอะและกำไรดีสุด`:` — ${esc(big.n)} ขายเยอะสุด (${P(big.r/R0)} ของยอด) แต่กำไรต่อบาทน้อยกว่า ${b(best.n)} ถ้าดันยอด ${esc(best.n)} เพิ่มจะได้กำไรเร็วกว่า`))}
+  // 4 ค่าใช้จ่าย
+  const cg=costGroups();if(cg.length&&t.GP>0){const [l,v]=cg[0];L(t.E+t.F>t.GP*.9?'bad':'info',`ค่าใช้จ่ายรวม ${b(P((t.E+t.F)/t.R))} ของยอดขาย กินกำไรขั้นต้นไป ${b(P((t.E+t.F)/t.GP))} ก้อนใหญ่สุดคือ ${b(l)} ${P(v/t.R)} ของยอดขาย`)}
+  // 5 เดือนขาดทุน
+  const lm=t.ebtM.map((v,k)=>v<0?MON[k]:null).filter(Boolean);
+  if(lm.length)L('warn',`มี ${b(lm.length+' เดือน')} ที่ขาดทุนก่อนภาษี คือ ${b(lm.join(' '))} ควรเตรียมเงินสดสำรองช่วงนั้น`);
+  else L('ok','ทุกเดือนมีกำไรก่อนภาษี ไม่มีเดือนไหนติดลบ');
+  // 6 ช่องทาง
+  if(view===0&&channels.length>1){const cs=channels.map(ch=>({n:ch.name,x:calc(ch,S(ch))})),neg=cs.filter(c=>c.x.net<0);
+    if(neg.length)L('bad',`ช่องทางที่ขาดทุน: ${neg.map(c=>b(c.n)+' '+MB(c.x.net)).join(', ')} กำไรจากช่องทางอื่นต้องมาโปะส่วนนี้`);
+    else{const w=cs.sort((a,c)=>(a.x.R/a.x.B-a.x.beP)-(c.x.R/c.x.B-c.x.beP))[0];L('info',`ทุกช่องทางมีกำไร ช่องทางที่มีที่เผื่อน้อยที่สุดคือ ${b(w.n)} ต้องขายได้ ${P(w.x.beP)} ของงบถึงจะเท่าทุน`)}}
+  // 7 กรณีแย่สุด
+  const w=total(.8,true);L(w.net<0?'warn':'ok',`ถ้าขายได้แค่ ${b('80% ของงบ')} จะ${w.net<0?'ขาดทุน '+b(MB(-w.net)):'ยังกำไร '+b(MB(w.net))}`);
+  $('#ana').innerHTML=`<h2>บทวิเคราะห์</h2><ul>${out.join('')}</ul><p class="note">วิเคราะห์อัตโนมัติจากตัวเลขในหน้านี้ เปลี่ยนตามช่องทางที่เลือกและสมมติฐานที่ปรับ</p>`;
 }
 /* ---------- แบบชีตงบ รายเดือน ---------- */
 function renderSheet(){
