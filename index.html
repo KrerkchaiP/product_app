@@ -1,5 +1,7 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>คลังสินค้า Sheet</title>
-<meta name="claude:search" content="เว็บแอปเก็บข้อมูลสินค้าที่อ่านและเขียน Google Sheet ตรงผ่าน Google Sheets API หลังล็อกอิน Google เพิ่ม แก้ไข ลบ ค้นหาสินค้า และกดปรับสต็อกได้ หน้าตาเป็นรายการสินค้าพร้อมแถบสต็อกและสรุปมูลค่าสต็อก คล้ายโปรแกรมสต็อกหรือระบบคลังสินค้าขนาดเล็ก">
+<meta name="claude:search" content="เว็บแอปเก็บข้อมูลสินค้าที่อ่านและเขียน Google Sheet ตรงผ่าน Google Sheets API หลังล็อกอิน Google เพิ่ม แก้ไข ลบ ค้นหาสินค้า ใส่รูปสินค้าที่เก็บใน Google Drive และกดปรับสต็อกได้ หน้าตาเป็นรายการสินค้าพร้อมรูปย่อและแถบสต็อกและสรุปมูลค่าสต็อก คล้ายโปรแกรมสต็อกหรือระบบคลังสินค้าขนาดเล็ก">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
@@ -13,6 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#101418,#f3eeea);--mut:light-dark(#5d6670,#a59d97);--line:light-dark(#e4e6e9,#2c2522);--panel:light-dark(#f6f7f8,#1c1613);--acc:light-dark(#e8400f,#ff6a3d);--bar:light-dark(#3d4b59,#8d9aa7);--ok:light-dark(#1f7a4d,#5fc28f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Thai',system-ui,sans-serif;overflow-x:clip;margin:0}
 .wrap{max-width:1100px;margin:0 auto;padding-block:24px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;justify-content:space-between}
@@ -38,7 +41,14 @@ input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
 .chk{display:flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}
 .chk input{width:18px;min-height:0}
 .ledger{border-top:1px solid var(--ink)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 220px auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr) 220px auto;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.th{width:56px;height:56px;border-radius:8px;background:var(--panel);overflow:hidden}
+.th img,.pv img{width:100%;height:100%;object-fit:cover;display:block}
+.imgbox{display:flex;gap:14px;align-items:center}
+.pv{width:96px;height:96px;flex:none;border-radius:10px;background:var(--panel);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;font-size:13px;color:var(--mut);text-align:center}
+.imgbtns{display:flex;flex-wrap:wrap;gap:8px}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;font-size:15px}
+.filebtn:hover{border-color:var(--ink)}
 .nm{font-weight:500;font-size:17px;cursor:pointer;background:none;border:0;padding:0;min-height:0;text-align:left}
 .nm:hover{color:var(--acc)}
 .meta{font-size:13px;color:var(--mut);margin-top:2px}
@@ -67,7 +77,7 @@ dialog h2{margin:0 0 14px;font-size:22px;line-height:1.1}
 .help ol{margin:6px 0 0;padding-left:20px}
 code{font-size:13px;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:9;max-width:90vw}
-@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr) auto}.lvl{grid-column:1/-1;grid-row:2}.grid{grid-template-columns:1fr}}
+@media(max-width:640px){.row{grid-template-columns:48px minmax(0,1fr) auto;gap:12px}.th{width:48px;height:48px}.lvl{grid-column:1/-1;grid-row:2}.grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.fill{transition:none}}
 </style>
 
@@ -110,6 +120,14 @@ code{font-size:13px;overflow-wrap:anywhere}
     <label>คงเหลือ<input name="stock" id="f_stock" type="number" step="1" min="0"></label>
     <label>จุดสั่งซื้อ<input name="minStock" id="f_minStock" type="number" step="1" min="0"></label>
     <label class="full">ที่เก็บ<input name="location" id="f_location" placeholder="เช่น A-01-02"></label>
+    <div class="full imgbox">
+      <div class="pv"><img id="pvImg" alt="รูปสินค้า" hidden><span id="pvTxt">ยังไม่มีรูป</span></div>
+      <div class="imgbtns">
+        <label class="filebtn">ถ่ายหรือเลือกรูป<input type="file" id="f_file" accept="image/*" hidden></label>
+        <button type="button" id="btnNoImg">เอารูปออก</button>
+      </div>
+    </div>
+    <input type="hidden" name="image" id="f_image">
   </div>
   <datalist id="catList"></datalist>
   <div class="acts">
@@ -145,9 +163,11 @@ code{font-size:13px;overflow-wrap:anywhere}
 <script>
 {
 const TAB='Products';
-const H=['id','sku','name','brand','category','unit','cost','price','stock','minStock','location','updatedAt'];
+const H=['id','sku','name','brand','category','unit','cost','price','stock','minStock','location','updatedAt','image'];
 const NUMS=['cost','price','stock','minStock'];
-const SCOPE='https://www.googleapis.com/auth/spreadsheets';
+const SCOPE='https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file';
+const DRIVE='https://www.googleapis.com/drive/v3/files';
+const FOLDER='รูปสินค้า (คลังข้อมูลสินค้า)';
 const API='https://sheets.googleapis.com/v4/spreadsheets/';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -192,27 +212,75 @@ function readToken(){
 }
 
 /* ---------- Sheets API ---------- */
-async function api(path,opt={}){
+async function gfetch(url,opt={}){
   if(!token||+sess.get('tokExp')<Date.now()){expired();throw new Error('หมดเวลาล็อกอิน')}
-  const r=await fetch(API+sheetId+path,{...opt,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+  const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+token,...(opt.headers||{})}});
   if(r.status===401){expired();throw new Error('หมดเวลาล็อกอิน')}
+  if(r.status===403){
+    const j=await r.clone().json().catch(()=>({}));
+    if(/scope/i.test(j.error?.message||''))throw new Error('ต้องกด “ตั้งค่า” แล้วล็อกอินใหม่หนึ่งครั้ง เพื่ออนุญาตให้เก็บรูปใน Google Drive');
+  }
+  return r;
+}
+async function api(path,opt={}){
+  const r=await gfetch(API+sheetId+path,{...opt,headers:{'Content-Type':'application/json'}});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
   return j;
 }
+
+/* ---------- รูปสินค้าใน Google Drive ---------- */
+function shrink(file){return new Promise((res,rej)=>{
+  const img=new Image();
+  img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(img.src);c.toBlob(b=>b?res(b):rej(new Error('อ่านรูปไม่ได้')),'image/jpeg',.82)};
+  img.onerror=()=>rej(new Error('อ่านรูปไม่ได้'));img.src=URL.createObjectURL(file);
+})}
+const toData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function folderId(){
+  const key='imgFolder:'+sheetId;let id=store.get(key);if(id)return id;
+  const q=encodeURIComponent(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const r=await (await gfetch(`${DRIVE}?q=${q}&fields=files(id)`)).json();
+  if(r.error)throw new Error(r.error.message);
+  id=r.files?.[0]?.id;
+  if(!id){
+    const c=await gfetch(DRIVE+'?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:'application/vnd.google-apps.folder'})});
+    const j=await c.json();if(!c.ok)throw new Error(j.error?.message||'สร้างโฟลเดอร์รูปไม่ได้');id=j.id;
+  }
+  store.set(key,id);return id;
+}
+async function upload(blob,name){
+  const fd=new FormData();
+  fd.append('metadata',new Blob([JSON.stringify({name,mimeType:'image/jpeg',parents:[await folderId()]})],{type:'application/json'}));
+  fd.append('file',blob);
+  const r=await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||'อัปโหลดรูปไม่สำเร็จ');return j.id;
+}
+const imgCache={};
+function imgURL(v){
+  if(!v)return Promise.resolve('');
+  if(String(v).startsWith('data:'))return Promise.resolve(v);
+  if(!live())return Promise.reject();
+  return imgCache[v]||(imgCache[v]=gfetch(`${DRIVE}/${encodeURIComponent(v)}?alt=media`).then(async r=>{if(!r.ok)throw 0;return URL.createObjectURL(await r.blob())}).catch(e=>{delete imgCache[v];throw e}));
+}
+function hydrate(root){root.querySelectorAll('img[data-img]').forEach(el=>imgURL(el.dataset.img).then(u=>{if(u){el.src=u;el.hidden=false}}).catch(()=>{}))}
 function expired(){sess.del('tok');token=null;setConn();toast('ล็อกอินหมดอายุ กดเชื่อมใหม่อีกครั้ง')}
 const rng=a=>encodeURIComponent(`'${TAB}'!${a}`);
 
 async function ensureTab(){
   const m=await api('?fields=sheets.properties(sheetId,title)');
   const s=m.sheets.find(x=>x.properties.title===TAB);
-  if(s){tabGid=s.properties.sheetId;return}
-  const r=await api(':batchUpdate',{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:TAB,gridProperties:{frozenRowCount:1}}}}]})});
-  tabGid=r.replies[0].addSheet.properties.sheetId;
-  await api(`/values/${rng('A1:L1')}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[H]})});
+  if(s)tabGid=s.properties.sheetId;
+  else{
+    const r=await api(':batchUpdate',{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:TAB,gridProperties:{frozenRowCount:1}}}}]})});
+    tabGid=r.replies[0].addSheet.properties.sheetId;
+  }
+  const h=await api(`/values/${rng('A1:M1')}`),cur=(h.values&&h.values[0])||[];
+  if(H.some((x,i)=>cur[i]!==x))await api(`/values/${rng('A1:M1')}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:[H]})});
 }
 async function readRows(){
-  const r=await api(`/values/${rng('A2:L')}?valueRenderOption=UNFORMATTED_VALUE`);
+  const r=await api(`/values/${rng('A2:M')}?valueRenderOption=UNFORMATTED_VALUE`);
   return (r.values||[]).map((v,i)=>{const o={_row:i+2};H.forEach((h,j)=>o[h]=v[j]??'');NUMS.forEach(f=>o[f]=+o[f]||0);return o}).filter(o=>o.id!=='');
 }
 async function rowOf(id){const rows=await readRows();const f=rows.find(r=>r.id===id);if(!f)throw new Error('ไม่พบสินค้านี้ในชีต (อาจถูกลบไปแล้ว)');return f}
@@ -231,8 +299,8 @@ async function save(p){
   if(dup)throw new Error('รหัส '+p.sku+' ซ้ำกับ '+dup.name);
   if(!live()){if(p.id){Object.assign(items.find(x=>x.id===p.id),p)}else{p.id='demo'+Date.now();items.push(p)}return}
   const vals=[H.map(h=>p[h]??'')];
-  if(p.id){const r=await rowOf(p.id);await api(`/values/${rng(`A${r._row}:L${r._row}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:vals})})}
-  else{p.id=crypto.randomUUID();vals[0][0]=p.id;await api(`/values/${rng('A1:L1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:vals})})}
+  if(p.id){const r=await rowOf(p.id);await api(`/values/${rng(`A${r._row}:M${r._row}`)}?valueInputOption=RAW`,{method:'PUT',body:JSON.stringify({values:vals})})}
+  else{p.id=crypto.randomUUID();vals[0][0]=p.id;await api(`/values/${rng('A1:M1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,{method:'POST',body:JSON.stringify({values:vals})})}
 }
 async function remove(id){
   if(!live()){items=items.filter(x=>x.id!==id);return}
@@ -272,6 +340,7 @@ function render(){
   $('#list').innerHTML=list.map(p=>{
     const scale=Math.max(p.stock,p.minStock*2,1),w=Math.min(100,p.stock/scale*100),m=p.minStock/scale*100;
     return `<div class="row${isLow(p)?' low':''}">
+      <div class="th">${p.image?`<img data-img="${esc(p.image)}" alt="" hidden>`:''}</div>
       <div><button class="nm" type="button" data-edit="${esc(p.id)}">${esc(p.name)}</button>
         <div class="meta">${esc([p.sku,p.brand,p.category,p.location&&'ที่เก็บ '+p.location].filter(Boolean).join(' · '))}</div>
         <div class="meta">ทุน ฿${fmt(p.cost)} · ขาย ฿${fmt(p.price)}</div></div>
@@ -279,15 +348,26 @@ function render(){
         <div class="trk"><div class="fill" style="width:${w}%"></div>${p.minStock?`<div class="mark" style="left:${m}%"></div>`:''}</div></div>
       <div class="adj"><button type="button" data-adj="${esc(p.id)}" data-d="-1" aria-label="ลดสต็อก">−</button><button type="button" data-adj="${esc(p.id)}" data-d="1" aria-label="เพิ่มสต็อก">+</button></div>
     </div>`}).join('');
+  hydrate($('#list'));
 }
 
 const dlg=$('#dlg'),frm=$('#frm');
+let pending=null;
+function preview(url){$('#pvImg').hidden=!url;if(url)$('#pvImg').src=url;$('#pvTxt').hidden=!!url;$('#pvTxt').textContent='ยังไม่มีรูป';$('#btnNoImg').hidden=!url}
 function openForm(p){
-  frm.reset();$('#dTitle').textContent=p?'แก้ไขสินค้า':'เพิ่มสินค้า';
+  frm.reset();pending=null;$('#dTitle').textContent=p?'แก้ไขสินค้า':'เพิ่มสินค้า';
   $('#btnDel').hidden=!p;$('#btnDel').textContent='ลบสินค้า';$('#btnDel').dataset.sure='';
-  if(p)H.forEach(h=>{const el=$('#f_'+h);if(el)el.value=p[h]});
-  $('#f_id').value=p?p.id:'';dlg.showModal();
+  $('#f_image').value='';
+  if(p)H.forEach(h=>{const el=$('#f_'+h);if(el)el.value=p[h]??''});
+  $('#f_id').value=p?p.id:'';preview('');
+  if(p&&p.image){$('#pvTxt').textContent='กำลังโหลดรูป…';$('#pvTxt').hidden=false;imgURL(p.image).then(preview).catch(()=>{$('#pvTxt').textContent='เปิดรูปไม่ได้'})}
+  dlg.showModal();
 }
+$('#f_file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{pending=await shrink(f);preview(URL.createObjectURL(pending))}catch(err){toast(err.message)}
+});
+$('#btnNoImg').addEventListener('click',()=>{pending=null;$('#f_image').value='';preview('')});
 async function run(btn,fn,ok){
   if(busy)return;busy=true;btn&&(btn.disabled=true);
   try{await fn();ok&&toast(ok);render()}catch(e){toast('ผิดพลาด: '+e.message)}
@@ -295,7 +375,11 @@ async function run(btn,fn,ok){
 }
 frm.addEventListener('submit',e=>{e.preventDefault();
   const p=Object.fromEntries(new FormData(frm));
-  run($('#btnSave'),async()=>{await save(p);dlg.close();if(live())items=await readRows()},'บันทึกแล้ว');
+  run($('#btnSave'),async()=>{
+    if(pending){$('#btnSave').textContent='กำลังอัปโหลดรูป…';p.image=live()?await upload(pending,(p.sku||p.name||'product')+'.jpg'):await toData(pending)}
+    $('#btnSave').textContent='บันทึก';
+    await save(p);pending=null;dlg.close();if(live())items=await readRows();
+  },'บันทึกแล้ว').finally(()=>$('#btnSave').textContent='บันทึก');
 });
 $('#btnDel').addEventListener('click',e=>{
   const b=e.currentTarget;
