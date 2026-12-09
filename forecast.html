@@ -123,7 +123,7 @@ dialog form{padding:20px}
 <div class="wrap">
   <div class="top">
     <div class="conn"><span class="dot" id="dot"></span><span id="connTxt">โหมดตัวอย่าง</span></div>
-    <div class="conn"><button id="btnReload" type="button" hidden>โหลดใหม่</button><button id="btnSet" type="button">เชื่อม Google Sheet</button></div>
+    <div class="conn"><button id="btnShare" type="button" hidden>ส่งลิงก์ให้คนอื่น</button><button id="btnReload" type="button" hidden>โหลดใหม่</button><button id="btnSet" type="button">เชื่อม Google Sheet</button></div>
   </div>
   <div class="kick" id="kick">Forecast ยอดขายและกำไร</div>
   <h1 id="headline">กำลังคำนวณ…</h1>
@@ -198,6 +198,7 @@ const sess=store;
 const here=location.origin+location.pathname;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,3500)}
 
+{const q=new URLSearchParams(location.search).get('sheet');if(q&&/^[a-zA-Z0-9_-]{20,}$/.test(q)){store.set('fcSheet',q);store.set('fcSheetUrl','https://docs.google.com/spreadsheets/d/'+q+'/edit')}}
 let token=null,sheetId=store.get('fcSheet'),channels=[],view=0,st={},title='';
 const live=()=>!!(token&&sheetId);
 
@@ -432,7 +433,7 @@ async function loadLive(){
 function setConn(){
   $('#dot').classList.toggle('on',live());
   $('#connTxt').textContent=live()?'เชื่อมกับ Google Sheet แล้ว':sheetId?'ยังไม่ได้ล็อกอิน':'โหมดตัวอย่าง (ตัวเลขสมมติ)';
-  $('#btnSet').textContent=live()?'ตั้งค่า':'เชื่อม Google Sheet';$('#btnReload').hidden=!live();
+  $('#btnSet').textContent=live()?'ตั้งค่า':sheetId?'ล็อกอิน Google':'เชื่อม Google Sheet';$('#btnSet').classList.toggle('pri',!live()&&!!sheetId);$('#btnReload').hidden=!live();$('#btnShare').hidden=!live();
 }
 async function boot(){
   setConn();
@@ -443,7 +444,9 @@ async function boot(){
   view=Math.min(view,channels.length);renderTabs();renderCtl();render();
 }
 const setDlg=$('#setDlg');
-$('#btnSet').addEventListener('click',()=>{$('#s_client').value=store.get('fcClient')||DEFAULT_CLIENT;$('#s_sheet').value=store.get('fcSheetUrl')||'';setDlg.showModal()});
+$('#btnSet').addEventListener('click',()=>{if(sheetId&&!token)return login(store.get('fcClient')||DEFAULT_CLIENT);$('#s_client').value=store.get('fcClient')||DEFAULT_CLIENT;$('#s_sheet').value=store.get('fcSheetUrl')||'';setDlg.showModal()});
+$('#btnShare').addEventListener('click',async()=>{const u=here+'?sheet='+sheetId;
+  try{await navigator.clipboard.writeText(u);toast('คัดลอกลิงก์แล้ว ส่งให้อีกคนได้เลย เขาต้องมีสิทธิ์ดูชีตนี้ด้วย')}catch(e){toast(u)}});
 $('#setCancel').addEventListener('click',()=>setDlg.close());
 $('#btnReload').addEventListener('click',boot);
 $('#btnDemo').addEventListener('click',()=>{sess.del('fcTok');token=null;sheetId=null;store.del('fcSheet');setDlg.close();boot()});
