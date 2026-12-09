@@ -79,8 +79,32 @@ tr.cur td{background:var(--panel);font-weight:700}
 #cmp th,#cmp td{padding:8px 6px}
 #cmp tbody tr[data-v]{cursor:pointer}
 #cmp tbody tr[data-v]:hover td{background:var(--panel)}
+.sub{font-size:18px;color:var(--mut);margin:10px 0 0;max-width:60ch}
+.sub b{color:var(--ink);font-weight:500}
+h1 .chip{font-size:16px;vertical-align:middle;margin-left:8px;padding:4px 14px}
+.fg span{font-size:15px;color:var(--mut);display:block}
+.fg b{font-size:clamp(26px,3.6vw,36px)}
+.scs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.sc{border:1px solid var(--line);border-radius:12px;padding:14px;border-top:5px solid var(--c)}
+.sc.cur{background:var(--panel);border-color:var(--ink);border-top-color:var(--c)}
+.sc .n{font-weight:700;font-size:17px}
+.sc .pc{font-size:14px;color:var(--mut)}
+.sc .net{font-size:clamp(22px,2.6vw,28px);font-weight:700;line-height:1.2;margin-top:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc .l{font-size:13px;color:var(--mut);margin-top:6px;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.scs{grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr))}}
+.more h3{font-size:17px;margin:0 0 10px}
+details.more{border-top:1px solid var(--line);padding-top:8px}
 details summary{cursor:pointer;font-size:22px;font-weight:700;margin-bottom:12px;min-height:44px;display:flex;align-items:center}
-@media(max-width:600px){.pl .r{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 5.8em;font-size:14px}.pl .p{display:none}}
+@media(max-width:600px){.pl .r{grid-template-columns:minmax(0,7em) minmax(0,1fr) 5.6em 3.4em;font-size:14px;gap:6px}}
+.pl .p{font-size:14px;color:var(--ink);font-weight:500}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:0}
+.bars.cost .b{grid-template-columns:minmax(0,12em) minmax(0,1fr) 6.5em 4em}
+.bars .pct{font-weight:700;font-size:15px}
+.bars .b.tot{border-top:2px solid var(--ink);margin-top:6px;padding-top:10px;font-weight:700}
+.brands{margin-top:22px}.brands h3{font-size:16px;margin:0 0 6px}
+.brands .b{grid-template-columns:minmax(0,7em) minmax(0,1fr) 6em;row-gap:0}
+.brands .b .mu{grid-column:2/4;text-align:left;font-size:13px;color:var(--mut)}
+@media(max-width:600px){.bars.cost .b{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 5.2em 3.6em;gap:6px}}
 dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgb(0 0 0/.45)}
 dialog form{padding:20px}
@@ -102,42 +126,42 @@ dialog form{padding:20px}
   <h1 id="headline">กำลังคำนวณ…</h1>
   <div class="tabs" id="tabs" role="group" aria-label="ช่องทางขาย"></div>
 
+  <p class="sub" id="sub"></p>
+
   <div class="figs">
-    <div class="fg"><b id="kRev">–</b><span>ยอดขายทั้งปี</span><small id="kRevS"></small></div>
-    <div class="fg"><b id="kGp">–</b><span>กำไรขั้นต้น</span><small id="kGpS"></small></div>
-    <div class="fg"><b id="kExp">–</b><span>ค่าใช้จ่ายรวม</span><small id="kExpS"></small></div>
-    <div class="fg"><b id="kNet">–</b><span>กำไรสุทธิหลังภาษี</span><small id="kNetS"></small></div>
-    <div class="fg"><b id="kBe">–</b><span>จุดคุ้มทุน</span><small id="kBeS"></small></div>
+    <div class="fg"><span>ยอดขายทั้งปี</span><b id="kRev">–</b><small id="kRevS"></small></div>
+    <div class="fg"><span>กำไรสุทธิ (หลังภาษี)</span><b id="kNet">–</b><small id="kNetS"></small></div>
+    <div class="fg"><span>ต้องขายอย่างน้อย</span><b id="kBe">–</b><small id="kBeS"></small></div>
   </div>
 
   <div class="sec2 two">
-    <div><h2>งบกำไรขาดทุนแบบย่อ</h2><div class="pl" id="pl"></div></div>
-    <div><h2 id="cmpH">เทียบแต่ละช่องทาง</h2><div class="scroll"><table id="cmp"></table></div><p class="note" id="cmpNote"></p></div>
+    <div><h2 id="cmpH">แต่ละช่องทางเป็นยังไง</h2><div class="scroll"><table id="cmp"></table></div><p class="note" id="cmpNote"></p><div class="bars brands" id="brands"></div></div>
+    <div><h2>เงินหายไปไหนบ้าง</h2><div class="pl" id="pl"></div></div>
   </div>
 
-  <h2>ลองปรับสมมติฐาน</h2>
+  <h2>ลองปรับดู ถ้าขายได้มากหรือน้อยกว่างบ</h2>
   <div class="main">
     <div class="ctl" id="ctl"></div>
     <div>
-      <div class="legend"><span><i style="background:var(--rev)"></i>ยอดขายประมาณการ</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>ยอดขายตามงบ</span><span><i style="background:var(--pos)"></i>กำไรก่อนภาษี</span><span><i style="background:var(--neg)"></i>ขาดทุน</span></div>
+      <div class="legend"><span><i style="background:#d9822b"></i>Goneo</span><span><i style="background:#2f6fb0"></i>ไบร</span><span><i style="background:#8a94a0"></i>สินค้าอื่น</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>ยอดขายตามงบ</span><span><i style="background:var(--pos)"></i>กำไรก่อนภาษี</span><span><i style="background:var(--neg)"></i>ขาดทุน</span></div>
       <div class="fig" id="fig"><svg id="chart" role="img" aria-label="กราฟยอดขายและกำไรรายเดือน"></svg></div>
     </div>
   </div>
 
-  <div class="sec two">
-    <div>
-      <h2>ถ้ายอดขายไม่เป็นไปตามงบ</h2>
-      <div class="scroll"><table id="scen"></table></div>
-      <p class="note">คิดจากต้นทุนขายและค่าใช้จ่ายที่ตั้งไว้ด้านบน ค่าใช้จ่ายถือว่าคงที่ไม่ขึ้นกับยอดขาย</p>
-    </div>
-    <div>
-      <h2 id="costH">ค่าใช้จ่ายก้อนใหญ่</h2>
-      <div class="bars" id="costs"></div>
-    </div>
+  <div class="sec">
+    <h2>5 สถานการณ์ ถ้ายอดขายไม่เป็นไปตามงบ</h2>
+    <div class="scs" id="scen"></div>
+    <p class="note">ยอดขายคิดเป็น % ของงบ ใช้ต้นทุนขายและค่าใช้จ่ายตามที่ตั้งไว้ด้านบน ค่าใช้จ่ายถือว่าคงที่ไม่ขึ้นกับยอดขาย</p>
   </div>
 
-  <details class="sec">
-    <summary>ดูตัวเลขรายเดือน</summary>
+  <div class="sec">
+    <h2 id="costH">ค่าใช้จ่ายแต่ละหมวด คิดเป็นกี่ % ของยอดขาย</h2>
+    <div class="bars cost" id="costs"></div>
+  </div>
+
+  <details class="sec more">
+    <summary>ดูรายละเอียดเพิ่มเติม</summary>
+    <h3 style="margin-top:28px">ตัวเลขรายเดือน</h3>
     <div class="scroll"><table id="monthly"></table></div>
   </details>
   <p class="note" id="foot"></p>
@@ -158,7 +182,7 @@ const DEFAULT_CLIENT='1004952449919-oubkb67adodqtk0ovvopdpb4glb626h0.apps.google
 const SCOPE='https://www.googleapis.com/auth/spreadsheets.readonly';
 const API='https://sheets.googleapis.com/v4/spreadsheets/';
 const MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const SCEN=[80,90,100,105,110,120];
+const SCEN=[['แย่มาก',80,'var(--neg)'],['แย่',90,'#d99a00'],['ปกติ',100,'var(--rev)'],['ดี',110,'#5fae84'],['ดีมาก',120,'var(--pos)']];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
@@ -179,8 +203,8 @@ function demoRows(lines){const r=[['','','','','','','','','','1','2','3','4','5
 const season=(base,amp)=>MON.map((_,i)=>Math.round(base*(1+amp*Math.sin((i-2)/12*2*Math.PI))));
 function demo(){
   const r1=season(9e6,.18),r2=season(2.5e6,.1),r3=season(.8e6,.05);
-  const a=demoRows([['รายได้จากการขาย'],['','สินค้าแบรนด์หลัก',r1],['','Goneo',r2],['','แบรนด์รอง',r3],['รวม รายได้การขาย','',r1.map((x,i)=>x+r2[i]+r3[i])],
-    ['ต้นทุนการขาย'],['','สินค้าแบรนด์หลัก',r1.map(x=>x*.9)],['','Goneo',r2.map(x=>x*.72)],['','แบรนด์รอง',r3.map(x=>x*.85)],['รวม ต้นทุนการขาย'],
+  const a=demoRows([['รายได้จากการขาย'],['','ท่อ PVC ไบร',r1],['','Goneo',r2],['','แบรนด์รอง',r3],['รวม รายได้การขาย','',r1.map((x,i)=>x+r2[i]+r3[i])],
+    ['ต้นทุนการขาย'],['','ท่อ PVC ไบร',r1.map(x=>x*.9)],['','Goneo',r2.map(x=>x*.72)],['','แบรนด์รอง',r3.map(x=>x*.85)],['รวม ต้นทุนการขาย'],
     ['กำไร (ขาดทุน) ขั้นต้น'],['ค่าใช้จ่ายในการขาย'],['รวม ค่าใช้จ่ายในการขาย','',420000],['รวม ค่าใช้จ่ายพนักงาน','',780000],['รวม ค่าใช้จ่ายสำนักงาน','',210000],['รวม ค่าบริการวิชาชีพ','',95000],['รวม ค่าใช้จ่ายอื่น','',60000],
     ['รวม ค่าใช้จ่าย','',1565000],['รวม ต้นทุนทางการเงิน','',40000]]);
   const o1=season(1.6e6,.25);
@@ -211,7 +235,7 @@ function parseTab(name,rows){
     if(/^กำไร.*สุทธิ/.test(t)){if(has)ch.net=m;return}
     if(!has)return;
     const short=t.split(' · ').slice(-1)[0];
-    if(sec==='rev')ch.rev.push({label:short,m});
+    if(sec==='rev')ch.rev.push({label:short,full:t,m});
     else if(sec==='cogs')ch.cogs.push({label:short,m});
     else if(sec==='exp'){if(/^รวม/.test(t))ch.groups.push({label:t.split(' · ')[0].replace(/^รวม\s*/,''),m});else ch.items.push({label:t.split(' · ')[0],m})}
   });
@@ -250,6 +274,17 @@ function total(mult,uni=false){
   const u=t.GP>0?(t.E+t.F)/t.GP:Infinity;t.be=u*t.R;t.beP=t.B?u*t.R/t.B:Infinity;return t;
 }
 
+/* ---------- แบรนด์ ---------- */
+const BR=[['Goneo','#d9822b'],['ไบร','#2f6fb0'],['สินค้าอื่น','#8a94a0']];
+const brandOf=l=>{const s=(l.full||l.label||'');return /goneo|โกนิโอ|โกเนโอ/i.test(s)?0:/bright|ไบร/i.test(s)?1:2};
+function byBrand(){
+  const o=BR.map(([n,c])=>({n,c,rev:Z(),gp:Z()}));
+  (view?[channels[view-1]]:channels).forEach(ch=>{const s=S(ch);ch.rev.forEach((l,i)=>{const b=o[brandOf(l)],r=Math.max(0,l.ratio+s.cost/100);
+    for(let k=0;k<12;k++){const v=l.m[k]*(s.pct[i]??100)/100;b.rev[k]+=v;b.gp[k]+=v*(1-r)}})});
+  return o.filter(b=>sum(b.rev)!==0);
+}
+const sw=c=>`<i class="sw" style="background:${c}"></i>`;
+
 /* ---------- แสดงผล ---------- */
 function renderTabs(){
   $('#tabs').innerHTML=['รวมทุกช่องทาง',...channels.map(c=>c.name)].map((n,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===view}">${esc(n)}</button>`).join('');
@@ -277,42 +312,43 @@ function render(){
   const t=total(1),name=view?channels[view-1].name:'ทุกช่องทาง';
   const cls=t.net>=0?'pos':'neg';
   $('#kick').textContent=`Forecast ยอดขายและกำไร · ${title||'งบประมาณ'} · ${name}`;
-  $('#headline').innerHTML=`ขายได้ ${esc(P(t.R/t.B))} ของงบ กำไรสุทธิ <span class="${cls}">${esc(MB(t.net))}</span> ${isFinite(t.beP)?`จุดคุ้มทุนอยู่ที่ ${esc(P(t.beP))} ของงบ`:'ยังไม่มีจุดคุ้มทุน'}`;
-  $('#kRev').textContent=MB(t.R);$('#kRevS').textContent=`งบ ${MB(t.B)}`;
-  $('#kGp').textContent=MB(t.GP);$('#kGpS').textContent=`${P(t.GP/t.R)} ของยอดขาย`;
-  $('#kExp').textContent=MB(t.E+t.F);$('#kExpS').textContent=`${P((t.E+t.F)/t.R)} ของยอดขาย`;
-  $('#kNet').textContent=MB(t.net);$('#kNetS').textContent=`${P(t.net/t.R)} · ภาษี ${MB(t.tax)}`;
-  $('#kNet').style.color=t.net<0?'var(--neg)':'';
-  $('#kBe').textContent=isFinite(t.be)?MB(t.be):'–';$('#kBeS').textContent=isFinite(t.beP)?`${P(t.beP)} ของงบ · เผื่อได้ ${P(1-t.beP/(t.R/t.B))}`:'กำไรขั้นต้นติดลบ';
+  const chip=(x)=>{const room=x.R/x.B-x.beP;return x.net<0?'<span class="chip bad">ขาดทุน</span>':room>=.15?'<span class="chip ok">ปลอดภัย</span>':room>=.05?'<span class="chip warn">ต้องระวัง</span>':'<span class="chip bad">เสี่ยง</span>'};
+  $('#headline').innerHTML=`${t.net>=0?'กำไร':'ขาดทุน'}สุทธิทั้งปี <span class="${cls}">${esc(MB(Math.abs(t.net)).replace('−',''))}</span>${chip(t)}`;
+  $('#sub').innerHTML=isFinite(t.beP)?`ถ้าขายได้ <b>${esc(P(t.R/t.B))} ของงบ</b> · ต้องขายให้ได้อย่างน้อย <b>${esc(P(t.beP))} ของงบ</b> ถึงจะไม่ขาดทุน`:`ถ้าขายได้ <b>${esc(P(t.R/t.B))} ของงบ</b> · กำไรขั้นต้นติดลบ ขายเพิ่มก็ยังไม่คุ้มทุน`;
+  $('#kRev').textContent=MB(t.R);$('#kRevS').textContent=`งบตั้งไว้ ${MB(t.B)}`;
+  $('#kNet').textContent=MB(t.net);$('#kNetS').textContent=`เหลือ ${P(t.net/t.R)} ของยอดขาย`;
+  $('#kNet').style.color=t.net<0?'var(--neg)':'var(--pos)';
+  $('#kBe').textContent=isFinite(t.be)?MB(t.be):'–';$('#kBeS').textContent=isFinite(t.beP)?`${P(t.beP)} ของงบ ถึงจะไม่ขาดทุน`:'กำไรขั้นต้นติดลบ';
   // งบกำไรขาดทุนแบบย่อ (waterfall)
   const EX=t.E+t.F,R0=Math.max(t.R,1),bar=(a,b,c)=>{const l=Math.max(0,Math.min(a,b))/R0*100,w=Math.abs(b-a)/R0*100;return `<div class="f" style="left:${l}%;width:${Math.max(.4,Math.min(w,100-l))}%;background:${c}"></div>`};
-  const pr=(lab,v,a,b,c,cl='')=>`<div class="r ${cl}"><span>${lab}</span><div class="t">${bar(a,b,c)}</div><span class="v ${v<0?'neg-t':''}">${M(v)} ล้าน</span><span class="p">${P(v/R0)}</span></div>`;
+  const pr=(lab,v,a,b,c,cl='')=>`<div class="r ${cl}"><span>${lab}</span><div class="t">${bar(a,b,c)}</div><span class="v ${v<0?'neg-t':''}">${M(v)} ล้าน</span><span class="p">${P(Math.abs(v)/R0)}</span></div>`;
   const grey='color-mix(in srgb,var(--mut) 45%,transparent)',sign=v=>v>=0?'var(--pos)':'var(--neg)';
   $('#pl').innerHTML=pr('ยอดขาย',t.R,0,t.R,'var(--rev)','sub')+pr('หัก ต้นทุนขาย',-(t.R-t.GP),t.GP,t.R,grey)+pr('กำไรขั้นต้น',t.GP,0,t.GP,sign(t.GP),'sub')+
     pr('หัก ค่าใช้จ่าย',-EX,t.ebt,t.GP,grey)+pr('กำไรก่อนภาษี',t.ebt,0,t.ebt,sign(t.ebt),'sub')+pr('หัก ภาษี',-t.tax,t.net,t.ebt,grey)+pr('กำไรสุทธิ',t.net,0,t.net,sign(t.net),'tot');
   // เทียบช่องทาง / แบรนด์
-  const chip=(x)=>{const room=x.R/x.B-x.beP;return x.net<0?'<span class="chip bad">ขาดทุน</span>':room>=.15?'<span class="chip ok">ปลอดภัย</span>':room>=.05?'<span class="chip warn">ต้องระวัง</span>':'<span class="chip bad">เสี่ยง</span>'};
   if(view===0){
-    $('#cmpH').textContent='เทียบแต่ละช่องทาง';
-    $('#cmp').innerHTML=`<thead><tr><th>ช่องทาง</th><th>ยอดขาย</th><th>กำไรขั้นต้น</th><th>กำไรสุทธิ</th><th>คุ้มทุนที่</th><th></th></tr></thead><tbody>`+
-      channels.map((ch,i)=>{const x=calc(ch,S(ch));return `<tr data-v="${i+1}"><td>${esc(ch.name)}</td><td>${M(x.R)}</td><td>${P(x.GP/x.R)}</td><td class="${x.net<0?'neg-t':''}">${M(x.net)}</td><td>${isFinite(x.beP)?P(x.beP):'–'}</td><td>${chip(x)}</td></tr>`}).join('')+`</tbody>`;
-    $('#cmpNote').textContent='หน่วยล้านบาท · คุ้มทุนที่ = ต้องขายได้กี่ % ของงบถึงจะไม่ขาดทุน · แตะแถวเพื่อดูช่องทางนั้น';
+    $('#cmpH').textContent='แต่ละช่องทางเป็นยังไง';
+    $('#cmp').innerHTML=`<thead><tr><th>ช่องทาง</th><th>ยอดขาย</th><th>กำไรสุทธิ</th><th>สถานะ</th></tr></thead><tbody>`+
+      channels.map((ch,i)=>{const x=calc(ch,S(ch));return `<tr data-v="${i+1}"><td>${esc(ch.name)}</td><td>${M(x.R)}</td><td class="${x.net<0?'neg-t':''}">${M(x.net)}</td><td>${chip(x)}</td></tr>`}).join('')+`</tbody>`;
+    $('#cmpNote').textContent='หน่วยล้านบาท · แตะแถวเพื่อดูช่องทางนั้น';
   }else{
     const ch=channels[view-1],s=S(ch);
     $('#cmpH').textContent='แยกตามแบรนด์';
-    const rows=ch.rev.map((l,i)=>{const v=sum(l.m)*s.pct[i]/100,r=Math.max(0,l.ratio+s.cost/100);return{l:l.label,v,r,gp:v*(1-r)}}),G=sum(rows.map(x=>x.gp))||1;
-    $('#cmp').innerHTML=`<thead><tr><th>แบรนด์</th><th>ยอดขาย</th><th>ต้นทุน</th><th>กำไรขั้นต้น</th><th>สัดส่วนกำไร</th></tr></thead><tbody>`+
-      rows.map(x=>`<tr><td>${esc(x.l)}</td><td>${M(x.v)}</td><td>${P(x.r)}</td><td>${M(x.gp)}</td><td>${P(x.gp/G)}</td></tr>`).join('')+`</tbody>`;
-    $('#cmpNote').innerHTML=`หน่วยล้านบาท · สถานะช่องทางนี้ ${chip(t)}`;
+    const rows=ch.rev.map((l,i)=>{const v=sum(l.m)*s.pct[i]/100,r=Math.max(0,l.ratio+s.cost/100);return{l:l.label,b:brandOf(l),v,r,gp:v*(1-r)}}),G=sum(rows.map(x=>x.gp))||1;
+    $('#cmp').innerHTML=`<thead><tr><th>แบรนด์</th><th>ยอดขาย</th><th>กำไรขั้นต้น</th><th>สัดส่วนกำไร</th></tr></thead><tbody>`+
+      rows.map(x=>`<tr><td>${sw(BR[x.b][1])}${esc(x.l)}</td><td>${M(x.v)}</td><td>${M(x.gp)}</td><td>${P(x.gp/G)}</td></tr>`).join('')+`</tbody>`;
+    $('#cmpNote').textContent='หน่วยล้านบาท · กำไรขั้นต้น = ยอดขายหักต้นทุนสินค้า ยังไม่หักค่าใช้จ่าย';
   }
-  // scenarios
+  // สรุปตามแบรนด์
+  const bb=byBrand(),bR=sum(bb.map(b=>sum(b.rev)))||1;
+  $('#brands').innerHTML=bb.length>1||view===0?`<h3>แยกตามแบรนด์</h3>`+bb.map(b=>{const r=sum(b.rev),g=sum(b.gp);return `<div class="b"><span>${sw(b.c)}${esc(b.n)}</span><div class="t"><div class="f" style="width:${r/bR*100}%;background:${b.c};opacity:1"></div></div><span class="v">${M(r)} ล้าน</span><span class="v mu">${P(r/bR)} · กำไรขั้นต้น ${P(r?g/r:0)}</span></div>`}).join(''):'';
+  // 5 สถานการณ์
   const cur=Math.round(t.R/t.B*100);
-  $('#scen').innerHTML=`<thead><tr><th>% ของงบ</th><th>ยอดขาย</th><th>กำไรขั้นต้น</th><th>กำไรสุทธิ</th><th>% สุทธิ</th></tr></thead><tbody>`+
-    SCEN.map(p=>{const x=total(p/100,true);return `<tr class="${p===cur?'cur':''}"><td>${p}%</td><td>${M(x.R)}</td><td>${M(x.GP)}</td><td class="${x.net<0?'neg-t':''}">${M(x.net)}</td><td>${P(x.net/x.R)}</td></tr>`}).join('')+`</tbody>`;
+  $('#scen').innerHTML=SCEN.map(([n,p,c])=>{const x=total(p/100,true);return `<div class="sc ${p===cur?'cur':''}" style="--c:${c}"><div class="n">${n}</div><div class="pc">ขายได้ ${p}% ของงบ</div><div class="net" style="color:${x.net<0?'var(--neg)':'var(--pos)'}">${x.net<0?'ขาดทุน':'กำไร'} ${M(Math.abs(x.net))}</div><div class="l">ล้านบาท · ยอดขาย ${M(x.R)} ล้าน</div></div>`}).join('');
   // costs
   const costs={};(view?[channels[view-1]]:channels).forEach(ch=>ch.costs.forEach(c=>costs[c.label]=(costs[c.label]||0)+c.v*S(ch).exp/100));
   const list=Object.entries(costs).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=list[0]?list[0][1]:1;
-  $('#costs').innerHTML=list.length?list.map(([l,v])=>`<div class="b"><span>${esc(l)}</span><div class="t"><div class="f" style="width:${v/mx*100}%"></div></div><span class="v">${M(v)} ล้าน</span></div>`).join(''):'<p class="note">ไม่พบรายการค่าใช้จ่ายแยกหมวดในชีต</p>';
+  $('#costs').innerHTML=list.length?list.map(([l,v])=>`<div class="b"><span>${esc(l)}</span><div class="t"><div class="f" style="width:${v/mx*100}%"></div></div><span class="v">${M(v)} ล้าน</span><span class="v pct">${P(v/Math.max(t.R,1))}</span></div>`).join('')+`<div class="b tot"><span>ค่าใช้จ่ายรวม</span><span></span><span class="v">${M(t.E+t.F)} ล้าน</span><span class="v pct">${P((t.E+t.F)/Math.max(t.R,1))}</span></div>`:'<p class="note">ไม่พบรายการค่าใช้จ่ายแยกหมวดในชีต</p>';
   // monthly
   const rows=[['ยอดขายตามงบ',t.bud],['ยอดขายประมาณการ',t.rev],['กำไรขั้นต้น',t.gp],['ค่าใช้จ่าย',t.exp.map((v,k)=>v+t.fin[k])],['กำไรก่อนภาษี',t.ebtM]];
   $('#monthly').innerHTML=`<thead><tr><th>ล้านบาท</th>${MON.map(m=>`<th>${m}</th>`).join('')}<th>ทั้งปี</th></tr></thead><tbody>`+
@@ -332,8 +368,9 @@ function draw(){
   let s='';
   ticks.vals.forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${L-6}" y="${ys(v)+4}" text-anchor="end">${(v/1e6).toLocaleString('th-TH',{maximumFractionDigits:1})}</text>`});
   s+=`<text x="${L-6}" y="${T-14}" text-anchor="end">ล้าน</text>`;
+  const bb=byBrand();
   t.rev.forEach((v,k)=>{const x=L+k*bw,w=bw*.62,xo=x+(bw-w)/2;
-    s+=`<rect x="${xo}" y="${ys(v)}" width="${w}" height="${Math.max(0,T+h1-ys(v))}" fill="var(--rev)" rx="2"/>`;
+    let acc=0;bb.forEach(b=>{const a=b.rev[k];if(a<=0)return;s+=`<rect x="${xo}" y="${ys(acc+a)}" width="${w}" height="${Math.max(0,ys(acc)-ys(acc+a))}" fill="${b.c}"/>`;acc+=a});
     s+=`<line x1="${xo-3}" x2="${xo+w+3}" y1="${ys(t.bud[k])}" y2="${ys(t.bud[k])}" stroke="var(--ink)" stroke-width="2"/>`;
     const p=t.ebtM[k],hh=Math.abs(ps(p));
     s+=`<rect x="${xo}" y="${p>=0?zy-hh:zy}" width="${w}" height="${Math.max(1,hh)}" fill="${p>=0?'var(--pos)':'var(--neg)'}" rx="2"/>`;
