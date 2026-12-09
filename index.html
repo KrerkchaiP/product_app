@@ -61,6 +61,7 @@ input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
 .mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
 .adj{display:flex;gap:6px}
 .adj button{width:44px;padding:0;font-size:20px}
+.adj .ed{width:auto;padding:0 14px;font-size:15px}
 .empty{padding:48px 0;text-align:center;color:var(--mut)}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
 dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink)}
@@ -174,7 +175,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>Number(n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const isLow=p=>+p.minStock>0&&+p.stock<=+p.minStock;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const sess={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+const sess=store;
 const here=location.origin+location.pathname;
 
 let items=[],token=null,sheetId=store.get('sheetId'),tabGid=null,busy=false;
@@ -346,7 +347,7 @@ function render(){
         <div class="meta">ทุน ฿${fmt(p.cost)} · ขาย ฿${fmt(p.price)}</div></div>
       <div class="lvl"><b>${fmt(p.stock)}</b> ${esc(p.unit)}${p.minStock?` · สั่งเมื่อเหลือ ${fmt(p.minStock)}`:''}
         <div class="trk"><div class="fill" style="width:${w}%"></div>${p.minStock?`<div class="mark" style="left:${m}%"></div>`:''}</div></div>
-      <div class="adj"><button type="button" data-adj="${esc(p.id)}" data-d="-1" aria-label="ลดสต็อก">−</button><button type="button" data-adj="${esc(p.id)}" data-d="1" aria-label="เพิ่มสต็อก">+</button></div>
+      <div class="adj"><button type="button" class="ed" data-edit="${esc(p.id)}">แก้ไข</button><button type="button" data-adj="${esc(p.id)}" data-d="-1" aria-label="ลดสต็อก">−</button><button type="button" data-adj="${esc(p.id)}" data-d="1" aria-label="เพิ่มสต็อก">+</button></div>
     </div>`}).join('');
   hydrate($('#list'));
 }
